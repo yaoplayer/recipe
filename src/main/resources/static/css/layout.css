@@ -957,3 +957,74 @@ html[data-theme="dark"] .auth-interact-hint { color: #d9bd8a; background: rgba(2
 @media (max-width: 480px) {
   .mobile-brand { display: none; }
 }
+
+/* ===== 两端小配件（2026-12-31）：左时令语竖签、右悬浮抽菜球、食材漂浮 ===== */
+.side-season {
+  position: fixed; left: 276px; top: 50%;
+  transform: translateY(-50%); z-index: 30;
+  display: none; flex-direction: column; align-items: center; gap: 10px;
+  width: 78px; padding: 18px 12px 14px;
+  border: 1px solid rgba(201, 173, 124, 0.35); border-radius: 2px;
+  background: rgba(250, 240, 220, 0.55);
+  box-shadow: inset 0 0 0 3px rgba(250, 247, 238, 0.9), inset 0 0 0 4px rgba(201, 173, 124, 0.3);
+  pointer-events: none;
+}
+.side-season-line {
+  writing-mode: vertical-rl; white-space: nowrap;
+  font-family: var(--font-display); font-size: 15px; letter-spacing: 0.2em;
+  color: #4a3727; height: 236px;
+}
+.side-season-sub {
+  writing-mode: vertical-rl; white-space: nowrap;
+  font-size: 11px; letter-spacing: 0.18em;
+  color: rgba(139, 106, 62, 0.6); height: 150px;
+}
+.side-season-seal {
+  display: inline-grid; place-items: center; width: 20px; height: 20px;
+  border: 1.5px solid rgba(190, 66, 50, 0.6); border-radius: 50%;
+  color: rgba(190, 66, 50, 0.85); font-family: var(--font-display);
+  font-size: 11px; font-weight: 700; transform: rotate(-8deg);
+}
+@media (min-width: 1560px) { .side-season { display: flex; } }
+html[data-theme="dark"] .side-season { background: rgba(38, 30, 22, 0.6); box-shadow: inset 0 0 0 3px rgba(20, 16, 12, 0.9), inset 0 0 0 4px rgba(201, 173, 124, 0.25); }
+html[data-theme="dark"] .side-season-line { color: #e9d7b5; }
+/* 悬浮抽菜球 */
+.fab-pick {
+  position: fixed; right: 26px; bottom: 92px; z-index: 45;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 12px 18px; border: none; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(135deg, #b23a2b, #8f2d21); color: #fff6ee;
+  font-family: var(--font-display); font-size: 14px; letter-spacing: 0.1em;
+  box-shadow: 0 8px 22px rgba(143, 45, 33, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.fab-pick:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(143, 45, 33, 0.45); }
+.fab-pick:active { transform: translateY(0); }
+.fab-pick:disabled { opacity: 0.75; }
+.fab-bubble {
+  position: fixed; right: 26px; bottom: 152px; z-index: 45;
+  display: flex; align-items: center; gap: 10px;
+  width: 232px; padding: 12px 14px; text-decoration: none;
+  border: 1px solid var(--line-strong); border-radius: 14px;
+  background: var(--surface); box-shadow: 0 12px 30px rgba(60, 45, 25, 0.18);
+  animation: pickerPop 0.25s ease;
+}
+.fab-bubble-emoji { font-size: 26px; line-height: 1; }
+.fab-bubble-body { display: flex; flex-direction: column; min-width: 0; }
+.fab-bubble-body strong { font-family: var(--font-display); font-size: 15px; color: #a5413b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fab-bubble-body small { font-size: 12px; color: #9a8568; }
+.fab-bubble:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+/* 食材漂浮装饰 */
+.side-decor { position: fixed; inset: 0; z-index: 28; pointer-events: none; display: none; }
+@media (min-width: 1200px) { .side-decor { display: block; } }
+.decor-float { position: absolute; opacity: 0.22; animation: decorFloat 9s ease-in-out infinite alternate; }
+.df-a { left: calc(50% - 660px); top: 18%; font-size: 30px; }
+.df-b { right: 56px; top: 26%; font-size: 26px; animation-duration: 11s; animation-delay: 1.2s; }
+.df-c { left: calc(50% - 700px); top: 62%; font-size: 24px; animation-duration: 13s; animation-delay: 0.6s; }
+.df-d { right: 96px; bottom: 16%; font-size: 28px; animation-duration: 10s; animation-delay: 2s; }
+@keyframes decorFloat {
+  from { transform: translateY(-10px) rotate(-6deg); }
+  to { transform: translateY(14px) rotate(8deg); }
+}
+@media (max-width: 1450px) { .df-a { left: 8px; } .df-c { left: 14px; } }
+html[data-theme="dark"] .decor-float { opacity: 0.3; }

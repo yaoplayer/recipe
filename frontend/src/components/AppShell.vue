@@ -1,10 +1,11 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Icon from './Icon.vue';
 import PrefToggles from './PrefToggles.vue';
 import { store, logout } from '../lib/store.js';
-import { toast } from '../lib/ui.js';
+import { toast, artEmoji } from '../lib/ui.js';
+import { api } from '../lib/api.js';
 
 const route = useRoute();
 const router = useRouter();
@@ -45,6 +46,68 @@ function nextMotto() {
   mottoIndex.value = (mottoIndex.value + 1) % MOTTOS.length;
   mottoTurn.value += 1;
 }
+
+/* 两端小配件：时令语、悬浮抽菜球、食材漂浮 */
+const SEASON_LINES = [
+  { t: '立冬补冬，补嘴空。', s: '一月 · 仲冬' },
+  { t: '春吃芽，夏吃瓜。', s: '二月 · 早春' },
+  { t: '清明螺，赛肥鹅。', s: '三月 · 暮春' },
+  { t: '五月苋，金不换。', s: '四月 · 初夏' },
+  { t: '夏吃瓜，药不抓。', s: '五月 · 仲夏' },
+  { t: '小暑黄鳝赛人参。', s: '六月 · 盛夏' },
+  { t: '头伏饺子二伏面。', s: '七月 · 伏天' },
+  { t: '秋风起，蟹脚痒。', s: '八月 · 初秋' },
+  { t: '九月团脐十月尖。', s: '九月 · 秋分' },
+  { t: '霜降吃柿子，不会流鼻涕。', s: '十月 · 霜降' },
+  { t: '冬吃萝卜夏吃姜，不劳医生开药方。', s: '十一月 · 立冬' },
+  { t: '冬进补，春打虎。', s: '十二月 · 仲冬进补' },
+];
+const seasonNow = computed(() => SEASON_LINES[new Date().getMonth()]);
+
+const parallax = ref({ x: 0, y: 0 });
+let parallaxRaf = 0;
+function onGlobalMove(e) {
+  if (parallaxRaf) return;
+  parallaxRaf = requestAnimationFrame(() => {
+    parallaxRaf = 0;
+    const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    parallax.value = { x: (e.clientX - cx) / cx, y: (e.clientY - cy) / cy };
+  });
+}
+const decorStyle = computed(() => ({
+  transform: `translate(${(parallax.value.x * 10).toFixed(1)}px, ${(parallax.value.y * 8).toFixed(1)}px)`,
+}));
+
+const fabOpen = ref(false);
+const fabResult = ref(null);
+const fabBusy = ref(false);
+let fabPool = null;
+let fabSlot = null;
+async function fabPick() {
+  try {
+    if (!fabPool) {
+      const res = await api.listRecipes({ page: 1, size: 100 });
+      fabPool = res.items || [];
+    }
+    if (!fabPool.length) { toast('菜谱库还是空的，先去写一道吧', 'info'); return; }
+    fabBusy.value = true;
+    fabOpen.value = true;
+    if (fabSlot) clearInterval(fabSlot);
+    let ticks = 0;
+    fabSlot = setInterval(() => {
+      const it = fabPool[Math.floor(Math.random() * fabPool.length)];
+      fabResult.value = { id: it.id, title: it.title, emoji: artEmoji(it) };
+      ticks += 1;
+      if (ticks >= 8) { clearInterval(fabSlot); fabSlot = null; fabBusy.value = false; }
+    }, 130);
+  } catch (e) { toast('抽一下失败了，稍后再试', 'error'); }
+}
+onMounted(() => { window.addEventListener('mousemove', onGlobalMove, { passive: true }); });
+onBeforeUnmount(() => {
+  window.removeEventListener('mousemove', onGlobalMove);
+  if (parallaxRaf) cancelAnimationFrame(parallaxRaf);
+  if (fabSlot) clearInterval(fabSlot);
+});
 const engineMock = computed(() => store.health && store.health.mock === true);
 const engineTitle = computed(() => (store.health ? (engineMock.value ? '演示模式' : '在线写作') : '状态未知'));
 const engineSub = computed(() => (store.health
@@ -85,6 +148,28 @@ async function doLogout() {
         <span class="sidebar-note-seal" aria-hidden="true">食</span>
       </button>
     </aside>
+    <aside class="side-season" aria-hidden="true">
+      <span class="side-season-line">{{ seasonNow.t }}</span>
+      <span class="side-season-sub">{{ seasonNow.s }}</span>
+      <span class="side-season-seal">食</span>
+    </aside>
+    <div class="side-decor" :style="decorStyle" aria-hidden="true">
+      <span class="decor-float df-a">🥬</span>
+      <span class="decor-float df-b">🍅</span>
+      <span class="decor-float df-c">🥢</span>
+      <span class="decor-float df-d">🌿</span>
+    </div>
+    <div class="fab-pick-wrap">
+      <button type="button" class="fab-pick" :disabled="fabBusy" title="随机抽一道菜" @click="fabPick">
+        <Icon name="chefHat" :size="20" /><span>抽一道</span>
+      </button>
+      <Transition name="motto">
+        <a v-if="fabOpen && fabResult" :key="fabResult.id" class="fab-bubble" :href="`#/recipes/${fabResult.id}`">
+          <span class="fab-bubble-emoji">{{ fabResult.emoji }}</span>
+          <span class="fab-bubble-body"><strong>{{ fabResult.title }}</strong><small>点这里看看这道菜</small></span>
+        </a>
+      </Transition>
+    </div>
     <div class="sidebar-backdrop" :class="{ show: sidebarOpen }" @click="sidebarOpen = false"></div>
     <div class="main-wrap">
       <header class="mobile-topbar app-topbar">

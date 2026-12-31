@@ -92,7 +92,7 @@ onMounted(() => {
 
       <div class="eval-note panel">
         <Icon name="shield" :size="16" />
-        <p>真实模型评测会产生 Token 费用，请按需点击；建议答辩前跑一次并保留结果。评测结果保存在数据库，刷新页面仍可查看。</p>
+        <p>真实模型评测会产生 Token 费用，请按需点击。评测结果保存在数据库，刷新页面仍可查看。</p>
       </div>
 
       <div class="eval-content">
