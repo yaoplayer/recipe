@@ -30,7 +30,7 @@ function onMove(e) {
   rafId = requestAnimationFrame(() => {
     rafId = 0;
     const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
-    parallax.value = { x: (e.clientX - cx) / cx, y: (e.clientY - cy) / cy };
+    parallax.value = { x: (e.clientX - cx) / cx * 1.5, y: (e.clientY - cy) / cy * 1.5 };
   });
 }
 function onClick(e) {
@@ -208,6 +208,7 @@ async function submit() {
             {{ mode === 'login' ? '立即注册' : '返回登录' }}
           </button>
         </p>
+        <p class="auth-interact-hint"><Icon name="sparkles" :size="13" /> 在页面空白处点一下，会掉落食材彩蛋；移动鼠标，装饰也会跟着动</p>
         <p class="auth-footnote"><Icon name="leaf" :size="13" /> 默认演示模式：不联网、不填密钥，也能从头到尾试一遍</p>
       </div>
     </section>

@@ -21,6 +21,7 @@ const maxCuisine = computed(() => Math.max(1, ...(data.value?.cuisineDistributio
 const picking = ref(false);
 const pickResult = ref(null);
 let pickPool = null;
+let pickSlot = null;
 async function pickLunch() {
   try {
     if (!pickPool) {
@@ -29,16 +30,20 @@ async function pickLunch() {
     }
     if (!pickPool.length) return;
     picking.value = true;
-    const item = pickPool[Math.floor(Math.random() * pickPool.length)];
-    setTimeout(() => {
-      pickResult.value = {
-        id: item.id,
-        title: item.title,
-        emoji: artEmoji(item),
-        meta: [item.cuisine, item.difficulty, item.totalMinutes ? `${item.totalMinutes} 分钟` : ''].filter(Boolean).join(' · ') || '家常美味',
-      };
-      picking.value = false;
-    }, 380);
+    const metaOf = (it) => [it.cuisine, it.difficulty, it.totalMinutes ? `${it.totalMinutes} 分钟` : ''].filter(Boolean).join(' · ') || '家常美味';
+    // 老虎机式滚动：快速轮换菜名后停下
+    if (pickSlot) clearInterval(pickSlot);
+    let ticks = 0;
+    pickSlot = setInterval(() => {
+      const item = pickPool[Math.floor(Math.random() * pickPool.length)];
+      pickResult.value = { id: item.id, title: item.title, emoji: artEmoji(item), meta: metaOf(item) };
+      ticks += 1;
+      if (ticks >= 9) {
+        clearInterval(pickSlot);
+        pickSlot = null;
+        picking.value = false;
+      }
+    }, 140);
   } catch (e) { /* 静默失败，不打断工作台 */ }
 }
 
@@ -123,14 +128,12 @@ onMounted(() => {
           <span class="stat-icon"><Icon name="chefHat" :size="22" /></span>
           <div class="stat-main">
             <span class="stat-label">今天吃什么？</span>
-            <Transition name="motto" mode="out-in">
               <a v-if="pickResult" :key="pickResult.id" class="picker-result" :href="`#/recipes/${pickResult.id}`">
                 <span class="picker-emoji" aria-hidden="true">{{ pickResult.emoji }}</span>
                 <strong>{{ pickResult.title }}</strong>
                 <small>{{ pickResult.meta }}</small>
               </a>
               <span v-else class="picker-hint">让拾味替你拿个主意</span>
-            </Transition>
           </div>
           <button type="button" class="btn picker-btn" :disabled="picking" @click="pickLunch">
             <Icon name="refresh" :size="15" /> <span>{{ picking ? '翻一翻…' : (pickResult ? '换一道' : '抽一道') }}</span>

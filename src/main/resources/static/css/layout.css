@@ -894,3 +894,66 @@ html[data-theme="dark"] .picker-card .picker-btn { background: rgba(255, 250, 23
   font-feature-settings: "lnum" 1, "tnum" 1;
   letter-spacing: 0.08em;
 }
+
+/* ===== 抽签卡显眼化（2026-12-31）：朱砂红大卡 + 滚动动画 ===== */
+.picker-card {
+  background: linear-gradient(135deg, #b23a2b 0%, #8f2d21 100%) !important;
+  border-color: #8f2d21 !important;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.14), inset 0 0 0 4px rgba(0, 0, 0, 0.12), 0 6px 16px rgba(143, 45, 33, 0.25) !important;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-height: 150px;
+}
+.picker-card:hover { border-color: #d4604f !important; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.18), inset 0 0 0 4px rgba(0, 0, 0, 0.12), 0 10px 24px rgba(143, 45, 33, 0.35) !important; }
+.picker-card .stat-icon { background: rgba(255, 255, 255, 0.18) !important; color: #ffe3d6 !important; }
+.picker-card .stat-label { color: rgba(255, 231, 220, 0.92) !important; font-size: 14px !important; letter-spacing: 0.06em; }
+.picker-card .stat-ghost { color: rgba(255, 255, 255, 0.16) !important; }
+.picker-hint { color: rgba(255, 231, 220, 0.85) !important; }
+.picker-result { animation: pickerPop 0.25s ease; }
+.picker-result strong { color: #fff6ee !important; font-size: 17px !important; }
+.picker-result small { color: rgba(255, 231, 220, 0.75) !important; }
+.picker-result:hover strong { color: #ffe3d6 !important; }
+.picker-emoji { font-size: 24px; }
+.picker-card .picker-btn {
+  align-self: flex-end;
+  background: #fff6ee !important;
+  color: #a5413b !important;
+  border: none !important;
+  font-weight: 700;
+  font-size: 13.5px !important;
+  padding: 8px 16px !important;
+}
+.picker-card .picker-btn:hover { background: #ffe9e2 !important; color: #8f2d21 !important; }
+.picker-card.picking .picker-btn { opacity: 0.75; }
+.picker-card.picking .picker-result { animation: pickerRoll 0.14s linear; }
+@keyframes pickerPop { from { transform: scale(0.92); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+@keyframes pickerRoll { from { transform: translateY(6px); opacity: 0.5; } to { transform: translateY(0); opacity: 1; } }
+html[data-theme="dark"] .picker-card { background: linear-gradient(135deg, #a03326 0%, #7c2418 100%) !important; }
+
+/* ===== 登录页交互提示可见化 + 题签印章呼吸（2026-12-31） ===== */
+.auth-interact-hint {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin: 14px 0 2px; text-align: center;
+  font-size: 12.5px; letter-spacing: 0.04em; color: #a5813f;
+  background: rgba(214, 182, 124, 0.12); border: 1px dashed rgba(176, 138, 74, 0.45);
+  border-radius: 2px; padding: 7px 12px;
+}
+.auth-interact-hint .icon { color: #b58a3c; flex-shrink: 0; }
+html[data-theme="dark"] .auth-interact-hint { color: #d9bd8a; background: rgba(214, 182, 124, 0.08); border-color: rgba(176, 138, 74, 0.35); }
+.sidebar-note-seal { animation: sealBreath 2.4s ease-in-out infinite; }
+.sidebar-note:hover .sidebar-note-seal { animation: none; opacity: 1; transform: rotate(-6deg) scale(1.04); }
+@keyframes sealBreath { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.85; } }
+
+/* ===== 移动端顶栏紧凑化（2026-12-31）：修复 390 宽横向溢出 ===== */
+@media (max-width: 760px) {
+  .app-topbar { gap: 8px; padding: 8px 12px; }
+  .topbar-right { gap: 8px; }
+  .app-topbar .engine-badge { display: none; }
+  .app-topbar .sidebar-toggles .pref-toggle { padding: 5px 9px; font-size: 12px; letter-spacing: 0.02em; }
+  .app-topbar .user-card { gap: 5px; }
+  .app-topbar .logout-btn { width: 30px; height: 30px; }
+}
+@media (max-width: 480px) {
+  .mobile-brand { display: none; }
+}

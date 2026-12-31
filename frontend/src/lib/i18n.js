@@ -46,6 +46,7 @@ const EN = {
   '人间烟火，最抚人心。': 'Everyday warmth soothes the soul.',
   '围炉而坐 · 灯火可亲': 'Gather round · Home lights are kindest',
   '点一下，换一句联语': 'Click for another saying',
+  '在页面空白处点一下，会掉落食材彩蛋；移动鼠标，装饰也会跟着动': 'Click empty space to drop a food surprise; move your mouse to play with the decor',
   '内置家常菜谱 · 无需联网': 'Built-in recipes · Works offline',
   '在线模型': 'Online model',
   '在线写作': 'Live model',
