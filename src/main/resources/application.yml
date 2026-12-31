@@ -7,6 +7,8 @@ server:
       force: true
 
 spring:
+  config:
+    import: optional:file:./application-secret.yml
   application:
     name: recipe-ai
   # Default profile: local dev (project MySQL on 3307 + Redis on 6379, see scripts/start-infra.cmd).

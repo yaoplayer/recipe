@@ -12,3 +12,4 @@ tmp/
 *.h2.db
 *.trace.db
 frontend/node_modules/
+application-secret.yml
