@@ -3,7 +3,6 @@ import { ref, computed, watch, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Icon from '../components/Icon.vue';
 import CookOverlay from '../components/CookOverlay.vue';
-import { foodImageUrl } from '../lib/foodImage.js';
 import { api } from '../lib/api.js';
 import { currentLang } from '../lib/i18n.js';
 import { setTitle, toast, confirmDialog, downloadBlob, formatDate, artEmoji, toneOf, difficultyClass } from '../lib/ui.js';
@@ -43,7 +42,6 @@ const tags = computed(() => detail.value?.tags || []);
 const allergens = computed(() => detail.value?.allergens || []);
 const revisionIdeas = computed(() => ['少油少盐一点', '做成素食版', `份量改成 ${baseServings.value === 2 ? 3 : 2} 人份`, '换成不辣的做法']);
 const tone = computed(() => (detail.value ? toneOf(detail.value) : 0));
-const artFail = ref(false);
 const emoji = computed(() => (detail.value ? artEmoji(detail.value) : '🍽️'));
 const sourceLabel = computed(() => {
   const source = detail.value?.source;
@@ -373,12 +371,10 @@ onMounted(() => load(Number(route.params.id)));
           </div>
         </div>
         <div class="detail-art" aria-hidden="true">
-          <img v-if="!artFail" class="detail-photo" loading="lazy" :src="foodImageUrl(detail.title, (detail.ingredients || []).map(i => i.name))"
-               alt="" @error="artFail = true" />
-          <span v-if="artFail" class="detail-emoji">{{ emoji }}</span>
-          <span v-if="artFail" class="detail-ring r1"></span>
-          <span v-if="artFail" class="detail-ring r2"></span>
-          <span v-if="artFail" class="detail-ring r3"></span>
+          <span class="detail-emoji">{{ emoji }}</span>
+          <span class="detail-ring r1"></span>
+          <span class="detail-ring r2"></span>
+          <span class="detail-ring r3"></span>
         </div>
       </section>
 

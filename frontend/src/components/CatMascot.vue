@@ -98,7 +98,7 @@ function onCatClick() {
   const pool = (props.words && props.words.length) ? props.words : ['喵~', '喵呜！', '喵？', '喵喵~'];
   meowText.value = pool[Math.floor(Math.random() * pool.length)];
   clearTimeout(meowTimer);
-  meowTimer = setTimeout(() => { meowText.value = ''; }, (props.words && props.words.length) ? 5600 : 1100);
+  meowTimer = setTimeout(() => { meowText.value = ''; }, (props.words && props.words.length) ? 8000 : 1100);
   clearTimeout(exciteTimer);
   exciteTimer = setTimeout(() => { excited.value = false; }, 900);
 }
