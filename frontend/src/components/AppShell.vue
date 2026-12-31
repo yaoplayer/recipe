@@ -7,6 +7,7 @@ import CatMascot from './CatMascot.vue';
 import { store, logout, exitGuest, closeGuestGate, requireLogin } from '../lib/store.js';
 import { toast, artEmoji } from '../lib/ui.js';
 import { api } from '../lib/api.js';
+import { translateValue } from '../lib/i18n.js';
 
 const route = useRoute();
 const router = useRouter();
@@ -31,7 +32,7 @@ const initial = computed(() => {
   const name = store.user?.nickname || store.user?.username || '游';
   return Array.from(name)[0] || '游';
 });
-const roleLabel = computed(() => (store.user?.role === 'ADMIN' ? '系统管理员' : '普通用户'));
+const roleLabel = computed(() => translateValue(store.user?.role === 'ADMIN' ? '系统管理员' : '普通用户'));
 
 const MOTTOS = [
   { text: '好好吃饭，认真生活。', sub: '一日三餐 · 四季烟火' },
@@ -43,6 +44,8 @@ const MOTTOS = [
 const mottoIndex = ref(0);
 const mottoTurn = ref(0);
 const motto = computed(() => MOTTOS[mottoIndex.value]);
+const mottoText = computed(() => translateValue(motto.value.text));
+const mottoSub = computed(() => translateValue(motto.value.sub));
 function nextMotto() {
   mottoIndex.value = (mottoIndex.value + 1) % MOTTOS.length;
   mottoTurn.value += 1;
@@ -182,17 +185,17 @@ function gateLogin() {
       </nav>
       <button type="button" class="sidebar-note" :title="'点一下，换一句联语'" @click="nextMotto">
         <Transition name="motto" mode="out-in">
-          <p :key="mottoTurn">{{ motto.text }}</p>
+          <p :key="mottoTurn">{{ mottoText }}</p>
         </Transition>
         <Transition name="motto" mode="out-in">
-          <small :key="'sub-' + mottoTurn">{{ motto.sub }}</small>
+          <small :key="'sub-' + mottoTurn">{{ mottoSub }}</small>
         </Transition>
         <span class="sidebar-note-seal" aria-hidden="true">食</span>
       </button>
     </aside>
     <aside class="side-season" aria-hidden="true">
-      <span class="side-season-line">{{ seasonNow.t }}</span>
-      <span class="side-season-sub">{{ seasonNow.s }}</span>
+      <span class="side-season-line">{{ translateValue(seasonNow.t) }}</span>
+      <span class="side-season-sub">{{ translateValue(seasonNow.s) }}</span>
       <span class="side-season-seal">食</span>
     </aside>
     <div class="side-decor" :style="decorStyle" aria-hidden="true">

@@ -6,6 +6,7 @@ import RecipeCard from '../components/RecipeCard.vue';
 import { api } from '../lib/api.js';
 import { store, requireLogin } from '../lib/store.js';
 import { setTitle, formatDate, toast } from '../lib/ui.js';
+import { translateValue } from '../lib/i18n.js';
 
 const route = useRoute();
 const loading = ref(true);
@@ -16,7 +17,7 @@ const followBusy = ref(false);
 
 const userId = computed(() => Number(route.params.id));
 const initial = computed(() => Array.from(profile.value?.nickname || '厨')[0] || '厨');
-const roleLabel = computed(() => (profile.value?.role === 'ADMIN' ? '系统管理员' : '拾味厨友'));
+const roleLabel = computed(() => translateValue(profile.value?.role === 'ADMIN' ? '系统管理员' : '拾味厨友'));
 const joined = computed(() => (profile.value ? formatDate(profile.value.createdAt, false) : ''));
 
 async function load() {

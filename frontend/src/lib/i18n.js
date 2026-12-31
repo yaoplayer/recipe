@@ -2,6 +2,7 @@
    策略：以中文原文为 key，切换语言时遍历文本节点与占位属性做整句替换；
    未收录的动态内容（菜名、菜谱正文、用户输入等）回退为原文，保证任何页面都不会因缺词而空白。 */
 
+import { ref } from 'vue';
 import { CONTENT_EN } from './content-en.js';
 
 const STORAGE_KEY = 'shiwu_lang';
@@ -15,6 +16,7 @@ function readLang() {
 }
 
 let lang = readLang();
+export const langRef = ref(lang);
 
 export function currentLang() {
   return lang;
@@ -1392,6 +1394,9 @@ function translateCore(text) {
 
 export function translateValue(value) {
   if (typeof value !== 'string' || !value.trim()) return value;
+  // 读取响应式 langRef，使组件内 computed 调用能随语言切换即时重算
+  const activeLang = langRef.value;
+  if (activeLang !== 'en') return value;
   const exact = EN[value.trim()];
   if (exact) return value.replace(value.trim(), exact);
   const titleMatch = /^(.*?)\s·\s拾味$/.exec(value.trim());
@@ -1480,6 +1485,7 @@ export function applyLanguage(root) {
 
 export function setLanguage(next) {
   lang = next === 'en' ? 'en' : 'zh';
+  langRef.value = lang;
   try {
     localStorage.setItem(STORAGE_KEY, lang);
   } catch (e) { /* ignore */ }
