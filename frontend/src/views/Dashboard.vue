@@ -158,7 +158,12 @@ function shuffleCarousel() {
   }
   lastShuffleAt = now;
   shuffleBusy.value = true;
-  loadCarousel().finally(() => { shuffleBusy.value = false; });
+  const started = Date.now();
+  loadCarousel().finally(() => {
+    // 至少转满一圈（0.7s），让"转起来"的反馈可见
+    const wait = Math.max(0, 700 - (Date.now() - started));
+    setTimeout(() => { shuffleBusy.value = false; }, wait);
+  });
   toast('换了一批推荐，慢慢挑～', 'success');
 }
 

@@ -472,7 +472,7 @@ onMounted(async () => {
           <span class="eyebrow">这次没写成</span>
           <h2>这次没能写出一份合格的菜谱</h2>
           <p>{{ outcome.errorMessage || '生成结果未通过校验。' }}</p>
-          <p class="muted">系统共尝试 {{ outcome.attempts }} 次。可以适当放宽时长或热量限制、减少忌口条目，或者把想法写得更具体一些，然后再次尝试。</p>
+          <p class="muted"><span>系统共尝试 {{ outcome.attempts }} 次。</span>可以适当放宽时长或热量限制、减少忌口条目，或者把想法写得更具体一些，然后再次尝试。</p>
         </div>
         <a class="btn btn-ghost" href="#/history">查看生成记录</a>
       </section>
