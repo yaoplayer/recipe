@@ -3,6 +3,7 @@ import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Icon from './Icon.vue';
 import PrefToggles from './PrefToggles.vue';
+import CatMascot from './CatMascot.vue';
 import { store, logout } from '../lib/store.js';
 import { toast, artEmoji } from '../lib/ui.js';
 import { api } from '../lib/api.js';
@@ -47,6 +48,21 @@ function nextMotto() {
   mottoTurn.value += 1;
 }
 
+/* 厨房冷知识（小猫常驻全站） */
+const COOK_FACTS = [
+  '番茄加热后番茄红素更易吸收。',
+  '蜂蜜是唯一不会变质的食物之一。',
+  '香蕉其实属于浆果，草莓反而不是。',
+  '辣椒的辣来自辣椒素，牛奶解辣比水有效。',
+  '米饭冷藏后抗性淀粉增加，升糖更慢。',
+  '煮鸡蛋冷水冲更容易剥壳。',
+  '切洋葱前把它冷藏 15 分钟能少流泪。',
+  '食盐腌肉会让蛋白质收紧，先腌后煎更嫩。',
+  '土豆发芽变绿含有龙葵碱，不要吃。',
+  '做汤的浮沫是蛋白质与血水，撇掉更清爽。',
+  '姜能中和鱼腥的胺类物质，所以做鱼常用。',
+  '炒糖色用冰糖比白糖更亮更红。',
+];
 /* 两端小配件：时令语、悬浮抽菜球、食材漂浮 */
 const SEASON_LINES = [
   { t: '立冬补冬，补嘴空。', s: '一月 · 仲冬' },
@@ -159,6 +175,7 @@ async function doLogout() {
       <span class="decor-float df-c">🥢</span>
       <span class="decor-float df-d">🌿</span>
     </div>
+    <CatMascot class="cat-site" :words="COOK_FACTS" />
     <div class="fab-pick-wrap">
       <button type="button" class="fab-pick" :disabled="fabBusy" title="随机抽一道菜" @click="fabPick">
         <Icon name="chefHat" :size="20" /><span>抽一道</span>

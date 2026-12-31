@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import Icon from './Icon.vue';
 import { api } from '../lib/api.js';
 import { toast, toneOf, artEmoji } from '../lib/ui.js';
+import { foodImageUrl } from '../lib/foodImage.js';
 
 const props = defineProps({
   recipe: { type: Object, required: true },
@@ -29,16 +30,19 @@ async function toggleFav() {
     toast(error.message || '收藏操作失败', 'error');
   }
 }
+const imgFail = ref(false);
 </script>
 
 <template>
   <article class="recipe-card" :data-tone="tone">
     <router-link class="recipe-card-link" :to="`/recipes/${recipe.id}`" :aria-label="`查看菜谱：${recipe.title}`">
       <div class="card-art" :class="`tone-${tone}`">
-        <span class="art-emoji" aria-hidden="true">{{ artEmoji(recipe) }}</span>
+        <img v-if="!imgFail" class="art-photo" loading="lazy" :src="foodImageUrl(recipe.title, (recipe.ingredients || []).map(i => i.name))"
+             :alt="recipe.title" @error="imgFail = true" />
+        <span v-if="imgFail" class="art-emoji" aria-hidden="true">{{ artEmoji(recipe) }}</span>
         <span class="art-cuisine">{{ recipe.cuisine || '家常' }}</span>
-        <span class="art-ring ring-a"></span>
-        <span class="art-ring ring-b"></span>
+        <span v-if="imgFail" class="art-ring ring-a"></span>
+        <span v-if="imgFail" class="art-ring ring-b"></span>
       </div>
       <div class="card-body">
         <div class="card-topline">

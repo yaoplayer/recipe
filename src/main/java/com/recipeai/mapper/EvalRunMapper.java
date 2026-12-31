@@ -17,4 +17,7 @@ public interface EvalRunMapper {
 
     @Select("SELECT * FROM eval_run WHERE provider = #{provider} ORDER BY id DESC LIMIT 1")
     EvalRun findLatestByProvider(@Param("provider") String provider);
+
+    @Select("SELECT * FROM eval_run ORDER BY id ASC LIMIT 50")
+    java.util.List<EvalRun> selectRecent();
 }

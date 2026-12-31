@@ -222,6 +222,18 @@ export const api = {
   listGenerations(params) {
     return request(`/api/generations${buildQuery(params)}`);
   },
+  weeklyReport() {
+    return request('/api/stats/weekly-report');
+  },
+  generateWeeklyReport() {
+    return request('/api/stats/weekly-report/generate', { method: 'POST' });
+  },
+  evalHistory() {
+    return request('/api/admin/eval/history');
+  },
+  adminDashboard() {
+    return request('/api/admin/dashboard');
+  },
 
   listMealPlans() {
     return request('/api/meal-plans');

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import Icon from './Icon.vue';
 import { currentLang } from '../lib/i18n.js';
 import { toast } from '../lib/ui.js';
@@ -75,6 +75,7 @@ function toggleTimer() {
     if (remaining.value[idx.value] <= 0) {
       stopTimer();
       toast(L('时间到！', 'Time is up!'), 'success');
+      speak(L('时间到，这一步完成啦。', 'Time is up.'));
     }
   }, 1000);
 }
@@ -105,13 +106,41 @@ function onKey(event) {
   if (event.key === 'Escape') close();
 }
 
+/* 语音播报（浏览器原生 SpeechSynthesis） */
+const speechOn = ref((() => { try { return localStorage.getItem('shiwu_speech') !== 'off'; } catch (e) { return true; } })());
+function toggleSpeech() {
+  speechOn.value = !speechOn.value;
+  try { localStorage.setItem('shiwu_speech', speechOn.value ? 'on' : 'off'); } catch (e) { /* ignore */ }
+  if (!speechOn.value && window.speechSynthesis) window.speechSynthesis.cancel();
+  else speakStep();
+}
+function speak(text) {
+  if (!speechOn.value || !window.speechSynthesis) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN';
+    u.rate = 1.05;
+    u.pitch = 1;
+    window.speechSynthesis.speak(u);
+  } catch (e) { /* 静默 */ }
+}
+function speakStep() {
+  const step = steps.value[idx.value];
+  if (!step || !step.action) return;
+  speak(`${L('第', 'Step')} ${idx.value + 1} ${L('步，', '')}${step.action}`);
+}
+watch(idx, () => { if (speechOn.value) setTimeout(speakStep, 350); });
+
 onMounted(() => {
   document.body.classList.add('cook-open');
   document.addEventListener('keydown', onKey);
+  if (speechOn.value) setTimeout(speakStep, 500);
 });
 
 onUnmounted(() => {
   stopTimer();
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
   document.body.classList.remove('cook-open');
   document.removeEventListener('keydown', onKey);
 });
@@ -128,6 +157,9 @@ onUnmounted(() => {
     </div>
     <div v-else class="cook-shell">
       <header class="cook-top">
+        <button type="button" class="cook-close cook-speech" @click="toggleSpeech" :title="speechOn ? '关闭语音播报' : '开启语音播报'">
+          <Icon :name="speechOn ? 'volume' : 'x'" :size="15" /> <span>{{ speechOn ? '语音开' : '语音关' }}</span>
+        </button>
         <button type="button" class="cook-close" @click="close"><Icon name="x" :size="16" /> <span>退出</span></button>
         <div class="cook-progress">
           <span class="eyebrow">{{ L('烹饪模式', 'Cooking mode') }}</span>

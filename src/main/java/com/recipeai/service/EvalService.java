@@ -85,6 +85,27 @@ public class EvalService {
                 readLatest("mock"), readLatest("real"));
     }
 
+    /** 历次评测趋势：按时间正序返回最近 50 次的汇总指标。 */
+    public List<com.recipeai.dto.eval.EvalTrendPoint> history() {
+        List<com.recipeai.dto.eval.EvalTrendPoint> points = new ArrayList<>();
+        for (EvalRun run : evalRunMapper.selectRecent()) {
+            if (run.getResultJson() == null) {
+                continue;
+            }
+            try {
+                EvalReport r = objectMapper.readValue(run.getResultJson(), EvalReport.class);
+                points.add(new com.recipeai.dto.eval.EvalTrendPoint(
+                        run.getId(), r.provider(), r.model(), r.passRate(), r.firstPassRate(),
+                        r.avgAttempts(), r.avgLatencyMs(),
+                        (r.promptTokens() == 0 ? 0 : r.promptTokens()) + r.completionTokens(),
+                        r.deviationCount(), run.getCreatedAt()));
+            } catch (Exception e) {
+                log.warn("评测记录 {} 解析失败：{}", run.getId(), e.getMessage());
+            }
+        }
+        return points;
+    }
+
     public List<EvalReport> run(String provider) {
         String target = provider == null || provider.isBlank() ? "both" : provider.trim().toLowerCase();
         if (!List.of("mock", "real", "both").contains(target)) {

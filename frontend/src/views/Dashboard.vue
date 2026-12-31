@@ -4,7 +4,7 @@ import Icon from '../components/Icon.vue';
 import RecipeCard from '../components/RecipeCard.vue';
 import { api } from '../lib/api.js';
 import { store } from '../lib/store.js';
-import { setTitle, greeting, todayText, formatDate, formatLatency, artEmoji } from '../lib/ui.js';
+import { setTitle, greeting, todayText, formatDate, formatLatency, artEmoji, toast } from '../lib/ui.js';
 
 const QUICK_IDEAS = ['番茄牛腩', '减脂晚餐', '10 分钟快手菜', '早餐三明治'];
 
@@ -68,9 +68,29 @@ async function load() {
   }
 }
 
+/* 一周饮食周报 */
+const weekly = ref(null);
+const reportBusy = ref(false);
+async function loadWeekly() {
+  try { weekly.value = await api.weeklyReport(); } catch (e) { weekly.value = null; }
+}
+async function genReport() {
+  reportBusy.value = true;
+  try {
+    const text = await api.generateWeeklyReport();
+    if (weekly.value) weekly.value.report = text;
+    toast('周报已生成', 'success');
+  } catch (e) {
+    toast(e.message || '周报生成失败', 'error');
+  } finally {
+    reportBusy.value = false;
+  }
+}
+
 onMounted(() => {
   setTitle('工作台');
   load();
+  loadWeekly();
 });
 </script>
 

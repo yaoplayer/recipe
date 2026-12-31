@@ -25,6 +25,11 @@ public class EvalController {
         return ApiResponse.ok(evalService.latest());
     }
 
+    @GetMapping("/history")
+    public ApiResponse<List<com.recipeai.dto.eval.EvalTrendPoint>> history() {
+        return ApiResponse.ok(evalService.history());
+    }
+
     @PostMapping("/run")
     public ApiResponse<List<EvalReport>> run(@RequestParam(defaultValue = "both") String provider) {
         return ApiResponse.ok(evalService.run(provider));

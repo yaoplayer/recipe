@@ -4,6 +4,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 const props = defineProps({
   covering: { type: Boolean, default: false },
   small: { type: Boolean, default: false },
+  words: { type: Array, default: null },
 });
 
 /* 眼睛跟随鼠标 */
@@ -94,10 +95,10 @@ function onCatClick() {
   setTimeout(() => { cooling.value = false; }, 1500);
   excited.value = true;
   meow();
-  const words = ['喵~', '喵呜！', '喵？', '喵喵~'];
-  meowText.value = words[Math.floor(Math.random() * words.length)];
+  const pool = (props.words && props.words.length) ? props.words : ['喵~', '喵呜！', '喵？', '喵喵~'];
+  meowText.value = pool[Math.floor(Math.random() * pool.length)];
   clearTimeout(meowTimer);
-  meowTimer = setTimeout(() => { meowText.value = ''; }, 1100);
+  meowTimer = setTimeout(() => { meowText.value = ''; }, (props.words && props.words.length) ? 5600 : 1100);
   clearTimeout(exciteTimer);
   exciteTimer = setTimeout(() => { excited.value = false; }, 900);
 }

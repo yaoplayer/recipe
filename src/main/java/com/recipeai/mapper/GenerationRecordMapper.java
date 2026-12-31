@@ -32,6 +32,10 @@ public interface GenerationRecordMapper {
     @Select("SELECT COUNT(*) FROM generation_record WHERE user_id = #{userId}")
     long countByUser(@Param("userId") Long userId);
 
+    @Select("SELECT DISTINCT recipe_id FROM generation_record WHERE user_id = #{userId} AND status = 'SUCCESS' "
+            + "AND recipe_id IS NOT NULL AND created_at >= #{weekStart} ORDER BY recipe_id DESC")
+    java.util.List<Long> selectWeeklyRecipeIds(@Param("userId") Long userId, @Param("weekStart") Object weekStart);
+
     @Select("SELECT COUNT(*) FROM generation_record WHERE user_id = #{userId} AND status = #{status}")
     long countByUserAndStatus(@Param("userId") Long userId, @Param("status") String status);
 

@@ -1,10 +1,10 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import Icon from '../components/Icon.vue';
 import Pagination from '../components/Pagination.vue';
 import { api } from '../lib/api.js';
-import { setTitle, formatDate } from '../lib/ui.js';
+import { setTitle, formatDate, toast } from '../lib/ui.js';
 
 const PAGE_SIZE = 8;
 const route = useRoute();
@@ -12,6 +12,18 @@ const page = ref(Math.max(1, parseInt(route.query.page, 10) || 1));
 const loading = ref(true);
 const error = ref('');
 const data = ref(null);
+const selectedIds = ref([]);
+const compareOpen = ref(false);
+const compareRecords = computed(() => selectedIds.value
+  .map((id) => (data.value?.items || []).find((r) => r.id === id))
+  .filter(Boolean));
+function toggleSelect(id) {
+  const i = selectedIds.value.indexOf(id);
+  if (i >= 0) selectedIds.value.splice(i, 1);
+  else if (selectedIds.value.length < 3) selectedIds.value.push(id);
+  else toast('最多对比 3 条记录', 'info');
+}
+function clearSelect() { selectedIds.value = []; compareOpen.value = false; }
 
 function latencyText(ms) {
   if (ms === null || ms === undefined) return '—';
@@ -94,12 +106,22 @@ onMounted(() => {
       <div class="empty-actions"><a class="btn btn-primary" href="#/generate"><Icon name="chefHat" :size="15" /> 去写第一道菜</a></div>
     </div>
     <template v-else-if="data">
+      <div class="history-tools">
+        <button type="button" class="btn btn-ghost" :disabled="selectedIds.length < 2" @click="compareOpen = true">
+          <Icon name="sliders" :size="15" /> 对比选中（{{ selectedIds.length }}/3）
+        </button>
+        <button v-if="selectedIds.length" type="button" class="text-link" @click="clearSelect">清空选择</button>
+      </div>
       <div class="history-list">
         <article v-for="record in data.items" :key="record.id" class="history-card"
                  :class="record.status === 'SUCCESS' ? 'success' : 'failed'">
           <div class="history-rail">
             <span class="history-status-dot"><Icon :name="record.status === 'SUCCESS' ? 'check' : 'alert'" :size="15" /></span>
             <span class="history-id">No.{{ record.id }}</span>
+            <button type="button" class="history-select" :class="{ on: selectedIds.includes(record.id) }"
+                    :title="selectedIds.includes(record.id) ? '移出对比' : '选入对比'" @click.stop="toggleSelect(record.id)">
+              {{ selectedIds.includes(record.id) ? '✓' : '＋' }}
+            </button>
           </div>
           <div class="history-main">
             <div class="history-headline">
@@ -135,5 +157,27 @@ onMounted(() => {
       </div>
       <Pagination :page-data="data" @change="changePage" />
     </template>
+  </div>
+<div v-if="compareOpen" class="compare-overlay" @click.self="compareOpen = false">
+    <div class="compare-panel">
+      <header class="compare-head">
+        <div><span class="eyebrow">模型多样性</span><h2>生成结果对比</h2></div>
+        <button type="button" class="icon-btn" aria-label="关闭对比" @click="compareOpen = false"><Icon name="x" :size="18" /></button>
+      </header>
+      <div class="compare-grid" :style="{ gridTemplateColumns: `repeat(${compareRecords.length}, minmax(0, 1fr))` }">
+        <article v-for="r in compareRecords" :key="r.id" class="compare-col">
+          <span class="compare-no">No.{{ r.id }} · {{ formatDate(r.createdAt) }}</span>
+          <h3>{{ (r.request && r.request.idea) || '未命名生成任务' }}</h3>
+          <div class="compare-row"><span>结果</span><strong>{{ r.status === 'SUCCESS' ? (r.recipeTitle || '已生成') : '失败' }}</strong></div>
+          <div class="compare-row"><span>尝试次数</span><strong>{{ r.attempts }} 次</strong></div>
+          <div class="compare-row"><span>耗时</span><strong>{{ latencyText(r.latencyMs) }}</strong></div>
+          <div class="compare-row"><span>Token</span><strong>{{ r.promptTokens != null ? `${r.promptTokens} / ${r.completionTokens || 0}` : '未统计' }}</strong></div>
+          <div class="compare-row"><span>模型</span><strong>{{ r.model || (r.provider === 'mock' ? '演示模式' : r.provider) }}</strong></div>
+          <div class="compare-row"><span>模板</span><strong>v{{ r.promptVersion }}</strong></div>
+          <a v-if="r.recipeId" class="btn btn-ghost compare-go" :href="`#/recipes/${r.recipeId}`">查看菜谱</a>
+        </article>
+      </div>
+      <p class="compare-note">同一想法多次生成，尝试次数与耗时体现了规则校验与反馈重试的代价；菜名与搭配的差异来自模型的多样性。</p>
+    </div>
   </div>
 </template>
