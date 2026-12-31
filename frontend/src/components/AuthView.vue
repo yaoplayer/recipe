@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
 import Icon from './Icon.vue';
 import PrefToggles from './PrefToggles.vue';
+import CatMascot from './CatMascot.vue';
 import { store, login, register } from '../lib/store.js';
 import { toast } from '../lib/ui.js';
 
@@ -123,6 +124,7 @@ async function submit() {
 
 <template>
   <PrefToggles />
+  <CatMascot />
   <div class="auth-page">
     <section class="auth-visual">
       <div class="auth-brand">
