@@ -883,3 +883,6 @@ html[data-theme="dark"] .picker-card .picker-btn { background: rgba(255, 250, 23
   box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px rgba(156, 43, 35, 0.28), 0 16px 40px rgba(90, 60, 20, 0.12);
 }
 .auth-input input:focus { border-color: var(--cinnabar); }
+
+/* ===== 烹饪模式定位修复（2026-12-31）：.page 入场动画的 transform 会劫持 fixed 定位，双保险 ===== */
+.page:has(.cook-overlay) { animation: none; transform: none !important; }

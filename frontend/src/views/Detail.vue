@@ -584,7 +584,9 @@ onMounted(() => load(Number(route.params.id)));
         </div>
       </section>
 
-      <CookOverlay v-if="cooking" :detail="detail" @close="cooking = false" />
+      <Teleport to="body">
+        <CookOverlay v-if="cooking" :detail="detail" @close="cooking = false" />
+      </Teleport>
     </div>
   </div>
 </template>
