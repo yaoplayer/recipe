@@ -1,0 +1,254 @@
+<script setup>
+import { ref, computed, onMounted } from 'vue';
+import Icon from '../components/Icon.vue';
+import RecipeCard from '../components/RecipeCard.vue';
+import { api } from '../lib/api.js';
+import { store } from '../lib/store.js';
+import { setTitle, greeting, todayText, formatDate, formatLatency, artEmoji } from '../lib/ui.js';
+
+const QUICK_IDEAS = ['番茄牛腩', '减脂晚餐', '10 分钟快手菜', '早餐三明治'];
+
+const loading = ref(true);
+const error = ref('');
+const data = ref(null);
+const history = ref({ items: [], total: 0 });
+
+const weeklyTotal = computed(() => (data.value?.generationTrend || []).reduce((sum, item) => sum + item.total, 0));
+const maxTrend = computed(() => Math.max(1, ...(data.value?.generationTrend || []).map((item) => item.total)));
+const maxCuisine = computed(() => Math.max(1, ...(data.value?.cuisineDistribution || []).map((item) => item.count)));
+
+/* 今天吃什么：本地随机抽一道 */
+const picking = ref(false);
+const pickResult = ref(null);
+let pickPool = null;
+async function pickLunch() {
+  try {
+    if (!pickPool) {
+      const res = await api.listRecipes({ page: 1, size: 100 });
+      pickPool = res.items || [];
+    }
+    if (!pickPool.length) return;
+    picking.value = true;
+    const item = pickPool[Math.floor(Math.random() * pickPool.length)];
+    setTimeout(() => {
+      pickResult.value = {
+        id: item.id,
+        title: item.title,
+        emoji: artEmoji(item),
+        meta: [item.cuisine, item.difficulty, item.totalMinutes ? `${item.totalMinutes} 分钟` : ''].filter(Boolean).join(' · ') || '家常美味',
+      };
+      picking.value = false;
+    }, 380);
+  } catch (e) { /* 静默失败，不打断工作台 */ }
+}
+
+function trendLabel(date) {
+  return `${Number(String(date).slice(5, 7))}/${Number(String(date).slice(8, 10))}`;
+}
+
+async function load() {
+  loading.value = true;
+  error.value = '';
+  try {
+    const [overview, records] = await Promise.all([
+      api.overview(),
+      api.listGenerations({ page: 1, size: 4 }).catch(() => ({ items: [], total: 0 })),
+    ]);
+    data.value = overview;
+    history.value = records;
+  } catch (e) {
+    error.value = e.message || '请稍后再试';
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(() => {
+  setTitle('工作台');
+  load();
+});
+</script>
+
+<template>
+  <div class="page dashboard-page">
+    <div v-if="loading" class="page-loading"><span class="spinner"></span><p>正在整理你的厨房…</p></div>
+    <div v-else-if="error" class="error-state">
+      <div class="error-emoji">🍳</div>
+      <h3>页面加载出了点问题</h3>
+      <p>{{ error }}</p>
+      <div class="empty-actions">
+        <button type="button" class="btn btn-primary" @click="load"><Icon name="refresh" :size="15" /> 重新加载</button>
+        <a class="btn btn-ghost" href="#/dashboard">回到工作台</a>
+      </div>
+    </div>
+    <template v-else-if="data">
+      <header class="page-head">
+        <div>
+          <span class="eyebrow">{{ todayText() }}</span>
+          <h1>{{ greeting() }}，{{ store.user.nickname }}</h1>
+          <p class="page-sub">今天想吃什么？把想法告诉拾味，很快就有一份可以照着做的菜谱。</p>
+        </div>
+        <div class="page-actions">
+          <a class="btn btn-ghost" href="#/plans"><Icon name="calendar" :size="16" /> 一周餐单</a>
+          <a class="btn btn-ghost" href="#/recipes/new"><Icon name="edit" :size="16" /> 手写菜谱</a>
+          <a class="btn btn-primary" href="#/generate"><Icon name="chefHat" :size="16" /> 写一道新菜</a>
+        </div>
+      </header>
+
+      <section class="hero-banner">
+        <div class="hero-copy">
+          <span class="eyebrow light">一日三餐 · 四季烟火</span>
+          <h2>把灵感，<br>变成一桌好菜。</h2>
+          <p>说说你想吃的菜、手边有哪些食材、有什么忌口。拾味会写下一份用料清楚、步骤完整的家常菜谱。</p>
+          <div class="hero-actions">
+            <a class="btn btn-light" href="#/generate"><Icon name="chefHat" :size="16" /> 写一道想吃的菜</a>
+            <div class="hero-ideas">
+              <a v-for="idea in QUICK_IDEAS" :key="idea" class="idea-chip" :href="`#/generate?idea=${encodeURIComponent(idea)}`">{{ idea }}</a>
+            </div>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <span class="hero-ring ring-1"></span>
+          <span class="hero-ring ring-2"></span>
+          <span class="hero-ring ring-3"></span>
+          <span class="hero-plate"><span class="hero-dish">🍲</span></span>
+          <span class="hero-float float-1">🍅</span>
+          <span class="hero-float float-2">🌿</span>
+          <span class="hero-float float-3">🥢</span>
+        </div>
+      </section>
+
+      <section class="stat-grid" aria-label="数据概览">
+        <article class="stat-card picker-card" :class="{ picking }">
+          <span class="stat-icon"><Icon name="chefHat" :size="22" /></span>
+          <div class="stat-main">
+            <span class="stat-label">今天吃什么？</span>
+            <Transition name="motto" mode="out-in">
+              <a v-if="pickResult" :key="pickResult.id" class="picker-result" :href="`#/recipes/${pickResult.id}`">
+                <span class="picker-emoji" aria-hidden="true">{{ pickResult.emoji }}</span>
+                <strong>{{ pickResult.title }}</strong>
+                <small>{{ pickResult.meta }}</small>
+              </a>
+              <span v-else class="picker-hint">让拾味替你拿个主意</span>
+            </Transition>
+          </div>
+          <button type="button" class="btn picker-btn" :disabled="picking" @click="pickLunch">
+            <Icon name="refresh" :size="15" /> <span>{{ picking ? '翻一翻…' : (pickResult ? '换一道' : '抽一道') }}</span>
+          </button>
+          <span class="stat-ghost" aria-hidden="true">食</span>
+        </article>
+        <article class="stat-card stat-book">
+          <span class="stat-icon"><Icon name="book" :size="22" /></span>
+          <div class="stat-main">
+            <span class="stat-label">菜谱总数</span>
+            <strong class="stat-value">{{ data.recipeTotal }}</strong>
+            <span class="stat-note">道可探索的美味{{ data.userTotal ? ` · 共 ${data.userTotal} 位用户` : '' }}</span>
+          </div>
+          <span class="stat-ghost" aria-hidden="true">01</span>
+        </article>
+        <article class="stat-card stat-heart">
+          <span class="stat-icon"><Icon name="heart" :size="22" /></span>
+          <div class="stat-main">
+            <span class="stat-label">我的收藏</span>
+            <strong class="stat-value">{{ data.favoriteTotal }}</strong>
+            <span class="stat-note">份私藏的厨房灵感</span>
+          </div>
+          <span class="stat-ghost" aria-hidden="true">02</span>
+        </article>
+        <article class="stat-card stat-spark">
+          <span class="stat-icon"><Icon name="sparkles" :size="22" /></span>
+          <div class="stat-main">
+            <span class="stat-label">写菜谱次数</span>
+            <strong class="stat-value">{{ data.generationTotal }}</strong>
+            <span class="stat-note">顺利写成 {{ data.generationSuccess }} 次 · 没写成 {{ data.generationFailed }} 次</span>
+          </div>
+          <span class="stat-ghost" aria-hidden="true">03</span>
+        </article>
+        <article class="stat-card stat-shield">
+          <span class="stat-icon"><Icon name="shield" :size="22" /></span>
+          <div class="stat-main">
+            <span class="stat-label">写成的比例</span>
+            <strong class="stat-value">
+              {{ data.generationTotal ? data.successRate.toFixed(1) : '—' }}<small v-if="data.generationTotal">%</small>
+            </strong>
+            <span class="stat-note">通过核对才算写成 · 平均 {{ formatLatency(data.avgLatencyMs) }}</span>
+          </div>
+          <span class="stat-ghost" aria-hidden="true">04</span>
+        </article>
+      </section>
+
+      <section class="dash-grid">
+        <div class="panel recent-panel">
+          <div class="panel-head">
+            <div><span class="eyebrow">厨房近况</span><h2>最近上新</h2></div>
+            <a class="text-link" href="#/recipes">浏览全部 <Icon name="arrowRight" :size="14" /></a>
+          </div>
+          <div v-if="data.recentRecipes.length" class="recipe-grid recipe-grid-2">
+            <RecipeCard v-for="recipe in data.recentRecipes" :key="recipe.id" :recipe="recipe" @changed="load" />
+          </div>
+          <div v-else class="empty-state">
+            <div class="empty-emoji" aria-hidden="true">🍳</div>
+            <h3>还没有菜谱</h3>
+            <p>生成第一道菜，或者手动录入一份家传菜谱。</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="#/generate">开始生成</a></div>
+          </div>
+        </div>
+        <div class="dash-side">
+          <div class="panel trend-panel">
+            <div class="panel-head">
+              <div><span class="eyebrow">这一周</span><h2>写菜谱的趋势</h2></div>
+              <span class="soft-pill">本周 {{ weeklyTotal }} 次</span>
+            </div>
+            <div class="trend-chart" role="img" aria-label="近 7 天生成次数柱状图">
+              <div v-for="item in data.generationTrend" :key="item.date" class="trend-col"
+                   :title="`${item.date}：生成 ${item.total} 次，成功 ${item.success} 次`">
+                <span class="trend-count">{{ item.total }}</span>
+                <div class="trend-bar-wrap">
+                  <div class="trend-bar" :style="{ height: item.total === 0 ? '0%' : `${Math.max(8, Math.round(item.total / maxTrend * 100))}%` }">
+                    <span class="trend-success" :style="{ height: item.total === 0 ? '0%' : `${Math.round(item.success / item.total * 100)}%` }"></span>
+                  </div>
+                </div>
+                <span class="trend-label">{{ trendLabel(item.date) }}</span>
+              </div>
+            </div>
+            <div class="chart-legend"><span><i class="legend-dot total"></i>生成次数</span><span><i class="legend-dot success"></i>成功</span></div>
+          </div>
+          <div class="panel cuisine-panel">
+            <div class="panel-head">
+              <div><span class="eyebrow">家里的口味</span><h2>菜系风味</h2></div>
+              <a class="text-link" href="#/recipes">去逛逛 <Icon name="arrowRight" :size="14" /></a>
+            </div>
+            <div class="cuisine-list">
+              <template v-if="data.cuisineDistribution.length">
+                <div v-for="item in data.cuisineDistribution" :key="item.name" class="cuisine-row">
+                  <span class="cuisine-name">{{ item.name }}</span>
+                  <span class="cuisine-track"><span class="cuisine-fill" :style="{ width: `${Math.max(6, Math.round(item.count / maxCuisine * 100))}%` }"></span></span>
+                  <span class="cuisine-count">{{ item.count }}</span>
+                </div>
+              </template>
+              <p v-else class="muted">还没有菜谱分类数据。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel history-panel">
+        <div class="panel-head">
+          <div><span class="eyebrow">最近记录</span><h2>最近的记录</h2></div>
+          <a class="text-link" href="#/history">全部记录 <Icon name="arrowRight" :size="14" /></a>
+        </div>
+        <ul v-if="history.items.length" class="history-mini-list">
+          <li v-for="record in history.items" :key="record.id" class="history-mini">
+            <span class="status-dot" :class="record.status === 'SUCCESS' ? 'ok' : 'fail'"></span>
+            <div class="history-mini-main">
+              <strong>{{ (record.request && record.request.idea) || '未命名生成任务' }}</strong>
+              <span>{{ formatDate(record.createdAt) }} · {{ record.provider === 'mock' ? '演示模式' : '在线模型' }}</span>
+            </div>
+            <a v-if="record.recipeId" class="history-mini-link" :href="`#/recipes/${record.recipeId}`">查看菜谱 <Icon name="arrowRight" :size="13" /></a>
+          </li>
+        </ul>
+        <ul v-else class="history-mini-list"><li class="history-mini-empty">还没有记录，去「写菜谱」写下第一道吧。</li></ul>
+      </section>
+    </template>
+  </div>
+</template>

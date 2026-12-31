@@ -1,0 +1,14 @@
+target/
+data/
+logs/
+*.log
+.idea/
+*.iml
+.vscode/
+.DS_Store
+.mvn-test-cache/
+.npm-cache/
+tmp/
+*.h2.db
+*.trace.db
+frontend/node_modules/

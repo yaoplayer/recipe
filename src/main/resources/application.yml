@@ -1,0 +1,72 @@
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  application:
+    name: recipe-ai
+  # Default profile: local dev (project MySQL on 3307 + Redis on 6379, see scripts/start-infra.cmd).
+  # APP_PROFILE=mysql -> standard MySQL 8 on 3306 (env: MYSQL_HOST / MYSQL_PORT / MYSQL_USERNAME / MYSQL_PASSWORD / MYSQL_DATABASE)
+  # APP_PROFILE=h2    -> zero-dependency H2 file database (Redis still optional, degrades gracefully)
+  profiles:
+    default: ${APP_PROFILE:local}
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      timeout: 1500ms
+      connect-timeout: 1500ms
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+  web:
+    resources:
+      cache:
+        period: 0
+        no-cache: true
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+    jdbc-type-for-null: NULL
+    default-fetch-size: 100
+
+app:
+  cache:
+    # Redis cache switch; if Redis is unreachable the app degrades to MySQL automatically.
+    enabled: ${CACHE_ENABLED:true}
+    key-prefix: ${CACHE_PREFIX:shiwu:}
+    detail-ttl-seconds: 180
+    stats-ttl-seconds: 60
+    prompt-ttl-seconds: 600
+    session-ttl-seconds: 604800
+  llm:
+    # Default true: works out of the box without an API key (offline mock demo).
+    # Set LLM_MOCK=false and LLM_API_KEY to call a real OpenAI-compatible model.
+    mock: ${LLM_MOCK:false}
+    base-url: ${LLM_BASE_URL:https://api.deepseek.com}
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:deepseek-chat}
+    temperature: 0.7
+    max-tokens: 2200
+    max-attempts: 2
+    connect-timeout-seconds: 10
+    request-timeout-seconds: 90
+    json-mode: true
+    mock-delay-ms: 650
+  auth:
+    token-ttl-days: 7
+  seed:
+    enabled: ${APP_SEED_ENABLED:true}
+
+logging:
+  level:
+    root: INFO
+    com.recipeai: INFO
