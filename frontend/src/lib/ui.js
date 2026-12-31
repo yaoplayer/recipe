@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { currentLang, translateValue } from './i18n.js';
 
 export const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/>',
@@ -72,9 +73,11 @@ export function toast(message, type = 'success') {
   const root = document.getElementById('toast-root');
   if (!root) return;
   const icons = { success: 'check', error: 'alert', info: 'info' };
+  // 英文模式下创建时即翻译，不依赖 observer 时序
+  const text = currentLang() === 'en' ? translateValue(message) : message;
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
-  el.innerHTML = `<span class="toast-icon">${icon(icons[type] || 'info', 16)}</span><span>${esc(message)}</span>`;
+  el.innerHTML = `<span class="toast-icon">${icon(icons[type] || 'info', 16)}</span><span>${esc(text)}</span>`;
   root.appendChild(el);
   requestAnimationFrame(() => el.classList.add('show'));
   setTimeout(() => {
