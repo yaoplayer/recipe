@@ -13,3 +13,4 @@ tmp/
 *.trace.db
 frontend/node_modules/
 application-secret.yml
+_shots/
