@@ -916,6 +916,12 @@ html[data-theme="dark"] .footer-motto-btn:hover .footer-motto-text { color: #d98
 }
 .shuffle-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(80, 55, 20, 0.2); color: #b23a2b; }
 .shuffle-icon { display: inline-grid; place-items: center; }
+
+/* 点击中的刷新图标旋转：换一换 / 抽签卡 / 抽菜球（busy = disabled 状态驱动） */
+@keyframes iconSpin { to { transform: rotate(360deg); } }
+.shuffle-btn:disabled svg,
+.picker-btn:disabled svg,
+.fab-pick:disabled svg { animation: iconSpin 0.7s linear infinite; }
 .shuffle-text {
   writing-mode: vertical-rl; letter-spacing: 0.28em;
   font-family: var(--font-display); font-size: 14px; font-weight: 600;
