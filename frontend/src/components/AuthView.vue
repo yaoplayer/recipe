@@ -148,6 +148,7 @@ async function submit() {
         <span class="deco-float df-2">🌿</span>
         <span class="deco-float df-3">🥢</span>
       </div>
+      <CatMascot class="cat-login" />
       <div class="auth-visual-foot">
         <span><Icon name="leaf" :size="14" /> 家常味道，细细记下</span>
       </div>
@@ -163,10 +164,7 @@ async function submit() {
           <button type="button" class="auth-tab" :class="{ active: mode === 'register' }" role="tab"
                   :aria-selected="mode === 'register'" @click="setMode('register')">注册</button>
         </div>
-        <div class="auth-title-row">
-          <h2>{{ mode === 'login' ? '欢迎回来' : '创建你的账号' }}</h2>
-          <CatMascot small />
-        </div>
+        <h2>{{ mode === 'login' ? '欢迎回来' : '创建你的账号' }}</h2>
         <p class="auth-sub">{{ mode === 'login' ? '登录后继续你的厨房灵感。' : '注册后会自动登录，开始记录属于你的味道。' }}</p>
         <form novalidate @submit.prevent="submit">
           <label class="field">

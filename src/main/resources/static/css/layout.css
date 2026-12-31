@@ -1152,3 +1152,15 @@ html[data-theme="dark"] .weekly-report { background: rgba(255, 250, 238, 0.04); 
 }
 html[data-theme="dark"] .dash-cell { background: rgba(255, 250, 238, 0.04); }
 html[data-theme="dark"] .dash-bar { background: rgba(255, 250, 238, 0.08); }
+
+/* ===== 登录页小猫：题签文字右侧、加大（2026-12-31） ===== */
+.cat-mascot.cat-login {
+  position: absolute; right: 42px; bottom: 118px; z-index: 6;
+  width: 150px;
+}
+.cat-mascot.cat-login svg { width: 150px; height: 138px; }
+.cat-mascot.cat-login .cat-meow { font-size: 14px; top: -34px; }
+@media (max-width: 960px) {
+  .cat-mascot.cat-login { position: fixed; right: 16px; bottom: 18px; width: 100px; z-index: 50; }
+  .cat-mascot.cat-login svg { width: 100px; height: 92px; }
+}
