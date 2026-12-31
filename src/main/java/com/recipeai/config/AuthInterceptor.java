@@ -82,7 +82,8 @@ public class AuthInterceptor implements HandlerInterceptor {
                     || uri.matches("/api/recipes/\\d+/similar")
                     || uri.matches("/api/recipes/\\d+/comments")
                     || uri.equals("/api/community/feed")
-                    || uri.matches("/api/users/\\d+/profile");
+                    || uri.matches("/api/users/\\d+/profile")
+                    || uri.equals("/api/i18n/content");
         }
         if ("POST".equalsIgnoreCase(method)) {
             // 体验功能：AI 生成菜谱（游客预览，不保存），冰箱食材匹配（本地查询）

@@ -1475,7 +1475,36 @@ export function setLanguage(next) {
   try {
     localStorage.setItem(STORAGE_KEY, lang);
   } catch (e) { /* ignore */ }
+  ensureDynamicContent();
   applyLanguage(document.documentElement);
+}
+
+/* ===== 动态内容翻译：后端把库内中文菜名/简介批量英译并缓存，
+   拉取后注入 EN 词典，observer 会自动替换页面上的对应文本。 ===== */
+let dynamicLoaded = false;
+let dynamicPromise = null;
+
+export function ensureDynamicContent() {
+  if (dynamicLoaded) return Promise.resolve();
+  if (dynamicPromise) return dynamicPromise;
+  dynamicPromise = fetch('/api/i18n/content')
+    .then((r) => r.json())
+    .then((payload) => {
+      const map = (payload && payload.data) || {};
+      const size = Object.keys(map).length;
+      if (size) {
+        Object.assign(EN, map);
+        Object.assign(CONTENT_EN, map);
+        dynamicLoaded = true;
+        if (lang === 'en') {
+          applyLanguage(document.documentElement);
+        }
+      }
+      dynamicLoaded = true;
+    })
+    .catch(() => { dynamicLoaded = true; })
+    .finally(() => { dynamicPromise = null; });
+  return dynamicPromise;
 }
 
 export function toggleLanguage() {
@@ -1498,6 +1527,7 @@ function flush() {
 
 export function initI18n() {
   applyLanguage(document.documentElement);
+  ensureDynamicContent();
   if (typeof MutationObserver === 'undefined') return;
   const observer = new MutationObserver((mutations) => {
     for (const mutation of mutations) {

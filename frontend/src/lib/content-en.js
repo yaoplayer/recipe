@@ -581,4 +581,5 @@ export const CONTENT_EN = {
   "鸡腿皮朝下先煎能逼出油脂，皮更焦香；照烧汁收浓后要不断翻面，避免蜂蜜焦糊。": "Sear skin-side down first to render fat and crisp the skin; flip often when reducing teriyaki so honey doesn't burn.",
   "鸡蛋八成熟先盛出，回锅后不会炒老。": "Remove eggs at 80% done so they stay soft after returning to the pan.",
   "黄瓜拍裂比切块更容易挂住料汁。": "Smashed cucumber holds dressing better than cut chunks."
+
 };
