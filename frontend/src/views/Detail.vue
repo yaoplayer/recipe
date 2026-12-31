@@ -564,7 +564,6 @@ onMounted(() => load(Number(route.params.id)));
       <section v-if="similar.length" class="similar-section" aria-label="相似菜谱推荐">
         <div class="section-head">
           <div><span class="eyebrow">还可以试试</span><h2>相似菜谱</h2></div>
-          <span class="soft-pill">本地推荐 · 不消耗 Token</span>
         </div>
         <div class="similar-grid">
           <router-link v-for="item in similar" :key="item.id" class="similar-card" :to="`/recipes/${item.id}`">

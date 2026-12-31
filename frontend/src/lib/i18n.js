@@ -401,7 +401,6 @@ const EN = {
   '还可以试试': 'You may also like',
   '相似菜谱': 'Similar recipes',
   '相似菜谱推荐': 'Similar recipes',
-  '本地推荐 · 不消耗 Token': 'Local picks · 0 tokens',
   '创建者': 'Author',
   '收录时间': 'Added',
   '菜谱来源': 'Source',
