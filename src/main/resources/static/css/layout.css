@@ -886,3 +886,11 @@ html[data-theme="dark"] .picker-card .picker-btn { background: rgba(255, 250, 23
 
 /* ===== 烹饪模式定位修复（2026-12-31）：.page 入场动画的 transform 会劫持 fixed 定位，双保险 ===== */
 .page:has(.cook-overlay) { animation: none; transform: none !important; }
+
+/* ===== 计时器数字修复（2026-12-31）：Georgia 老式数字高低不齐，换宋体并禁用变体 ===== */
+.cook-timer {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+  letter-spacing: 0.08em;
+}
