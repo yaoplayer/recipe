@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import Icon from '../components/Icon.vue';
 import RecipeCard from '../components/RecipeCard.vue';
 import { api } from '../lib/api.js';
@@ -70,8 +70,7 @@ async function load() {
 
 /* 一周饮食周报 */
 const weekly = ref(null);
-const reportBusy = ref(false);
-async function loadWeekly() {
+const reportBusy = ref(false);async function loadWeekly() {
   try { weekly.value = await api.weeklyReport(); } catch (e) { weekly.value = null; }
 }
 async function genReport() {
@@ -87,12 +86,82 @@ async function genReport() {
   }
 }
 
+/* 今日推荐轮播：横向定时切换，一组四道菜；右侧"换一换"重新抽一批 */
+const carouselPages = ref([]);
+const carouselIdx = ref(0);
+const carouselTimer = ref(0);
+const carouselHover = ref(false);
+const CAROUSEL_LINES = [
+  '今晚吃点什么好？',
+  '家常滋味，慢慢挑。',
+  '热乎的，都值得认真对待。',
+  '下饭的灵感，一次四道。',
+  '换换口味，厨房不重样。',
+];
+
+function shuffleArr(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+async function loadCarousel() {
+  try {
+    const res = await api.listRecipes({ page: 1, size: 48, sort: 'popular' });
+    const items = (res.items || []).filter((it) => it && it.title);
+    if (!items.length) { carouselPages.value = []; return; }
+    const pool = shuffleArr(items).slice(0, 16);
+    const pages = [];
+    for (let i = 0; i < pool.length; i += 4) pages.push(pool.slice(i, i + 4));
+    carouselPages.value = pages;
+    carouselIdx.value = 0;
+    startCarousel();
+  } catch (e) { /* 轮播加载失败不影响工作台其他区块 */ }
+}
+
+function startCarousel() {
+  stopCarousel();
+  carouselTimer.value = setInterval(() => {
+    if (!carouselHover.value && carouselPages.value.length > 1) {
+      carouselIdx.value = (carouselIdx.value + 1) % carouselPages.value.length;
+    }
+  }, 5000);
+}
+
+function stopCarousel() {
+  if (carouselTimer.value) { clearInterval(carouselTimer.value); carouselTimer.value = 0; }
+}
+
+function carouselGo(d) {
+  const n = carouselPages.value.length;
+  if (!n) return;
+  carouselIdx.value = (carouselIdx.value + d + n) % n;
+}
+
+function carouselMeta(it) {
+  const parts = [it.cuisine, it.difficulty, it.totalMinutes ? `约 ${it.totalMinutes} 分钟` : ''].filter(Boolean);
+  return parts.join(' · ') || '家常美味';
+}
+
+function shuffleCarousel() {
+  loadCarousel();
+  toast('换了一批推荐，慢慢挑～', 'success');
+}
+
 onMounted(() => {
   setTitle('工作台');
   // 游客瞬态：守卫很快会带去菜谱库，这里不再发起需要登录的请求。
   if (store.guest && !store.user) return;
   load();
   loadWeekly();
+  loadCarousel();
+});
+
+onBeforeUnmount(() => {
+  stopCarousel();
 });
 </script>
 
@@ -143,6 +212,45 @@ onMounted(() => {
           <span class="hero-float float-2">🌿</span>
           <span class="hero-float float-3">🥢</span>
         </div>
+      </section>
+
+      <section class="carousel-row" aria-label="今日推荐">
+        <div class="hero-carousel" @mouseenter="carouselHover = true" @mouseleave="carouselHover = false">
+          <div class="carousel-stage">
+            <Transition name="carousel-fade" mode="out-in">
+              <div v-if="carouselPages.length" :key="carouselIdx" class="carousel-slide">
+                <a v-for="it in carouselPages[carouselIdx]" :key="it.id" class="carousel-item"
+                   :href="`#/recipes/${it.id}`">
+                  <span class="ci-emoji" aria-hidden="true">{{ artEmoji(it) }}</span>
+                  <strong class="ci-title">{{ it.title }}</strong>
+                  <span class="ci-meta">{{ carouselMeta(it) }}</span>
+                </a>
+              </div>
+              <div v-else :key="'empty'" class="carousel-slide carousel-empty">
+                <span>菜谱库还在筹备中，先去写一道吧 🍳</span>
+              </div>
+            </Transition>
+          </div>
+          <div class="carousel-bar">
+            <span class="carousel-line">{{ CAROUSEL_LINES[carouselIdx % CAROUSEL_LINES.length] }}</span>
+            <div class="carousel-dots">
+              <button v-for="(p, i) in carouselPages" :key="i" type="button" class="carousel-dot"
+                      :class="{ on: i === carouselIdx }" :aria-label="`第 ${i + 1} 组推荐`" @click="carouselIdx = i" />
+            </div>
+            <div class="carousel-arrows">
+              <button type="button" class="carousel-arrow" aria-label="上一组" @click="carouselGo(-1)">
+                <Icon name="arrowLeft" :size="15" />
+              </button>
+              <button type="button" class="carousel-arrow" aria-label="下一组" @click="carouselGo(1)">
+                <Icon name="arrowRight" :size="15" />
+              </button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="shuffle-btn" title="换一批推荐" @click="shuffleCarousel">
+          <span class="shuffle-icon"><Icon name="refresh" :size="17" /></span>
+          <span class="shuffle-text">换一换</span>
+        </button>
       </section>
 
       <section class="stat-grid" aria-label="数据概览">

@@ -838,6 +838,98 @@ html[data-theme="dark"] .footer-motto-btn:hover .footer-motto-text { color: #d98
 .main { padding: 20px 32px 40px; }
 .page-head { margin-bottom: 18px; }
 .hero-banner { padding: 34px 170px 34px 44px; min-height: 0; margin-bottom: 14px; }
+
+/* ===== 今日推荐轮播（2027-01-01）：横向定时切换，一组四道菜，右侧竖排"换一换" ===== */
+.carousel-row { display: flex; align-items: stretch; gap: 14px; margin-bottom: 18px; }
+.hero-carousel {
+  flex: 1; min-width: 0;
+  background: linear-gradient(135deg, #17352a 0%, #24513c 55%, #1b4030 100%);
+  border: 1px solid rgba(201, 173, 124, 0.28);
+  border-radius: 18px; overflow: hidden;
+  box-shadow: 0 14px 34px rgba(23, 53, 42, 0.28);
+}
+.carousel-stage { padding: 24px 26px 8px; min-height: 186px; display: grid; align-items: center; }
+.carousel-slide { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.carousel-item {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 18px 12px 14px; border-radius: 14px;
+  background: rgba(255, 250, 238, 0.07);
+  border: 1px solid rgba(201, 173, 124, 0.22);
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+}
+.carousel-item:hover {
+  transform: translateY(-4px);
+  background: rgba(255, 250, 238, 0.13);
+  border-color: rgba(201, 173, 124, 0.55);
+}
+.ci-emoji { font-size: 40px; line-height: 1.15; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35)); }
+.ci-title {
+  margin-top: 10px; max-width: 100%;
+  font-family: var(--font-display); font-size: 16.5px; color: #fff6e6;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ci-meta {
+  margin-top: 4px; max-width: 100%;
+  font-size: 12px; color: rgba(233, 215, 181, 0.72);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.carousel-empty {
+  display: flex; align-items: center; justify-content: center; min-height: 130px;
+  color: rgba(233, 215, 181, 0.75); font-size: 15px;
+}
+.carousel-bar {
+  display: flex; align-items: center; gap: 18px;
+  padding: 12px 22px 16px;
+}
+.carousel-line {
+  flex: 1; min-width: 0;
+  font-family: var(--font-display); font-size: 15px; letter-spacing: 0.05em;
+  color: #fff6e6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.carousel-dots { display: flex; align-items: center; gap: 7px; }
+.carousel-dot {
+  width: 8px; height: 8px; border-radius: 999px; border: none; cursor: pointer;
+  background: rgba(255, 246, 230, 0.32); padding: 0;
+  transition: width 0.3s ease, background 0.3s ease;
+}
+.carousel-dot.on { width: 22px; background: #fff6e6; }
+.carousel-arrows { display: flex; gap: 8px; }
+.carousel-arrow {
+  display: inline-grid; place-items: center;
+  width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(255, 246, 230, 0.35);
+  background: rgba(255, 246, 230, 0.1); color: #fff6e6;
+  transition: background 0.25s ease, transform 0.2s ease;
+}
+.carousel-arrow:hover { background: rgba(255, 246, 230, 0.24); transform: scale(1.06); }
+.carousel-fade-enter-active, .carousel-fade-leave-active { transition: opacity 0.4s ease, transform 0.4s ease; }
+.carousel-fade-enter-from { opacity: 0; transform: translateX(26px); }
+.carousel-fade-leave-to { opacity: 0; transform: translateX(-26px); }
+.shuffle-btn {
+  flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; cursor: pointer; border-radius: 16px;
+  background: var(--surface, #fff8ec); border: 1px solid rgba(176, 138, 74, 0.4);
+  box-shadow: 0 8px 20px rgba(80, 55, 20, 0.12);
+  color: #8f5a3c;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+.shuffle-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(80, 55, 20, 0.2); color: #b23a2b; }
+.shuffle-icon { display: inline-grid; place-items: center; }
+.shuffle-text {
+  writing-mode: vertical-rl; letter-spacing: 0.28em;
+  font-family: var(--font-display); font-size: 14px; font-weight: 600;
+}
+@media (max-width: 1180px) {
+  .carousel-slide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .carousel-stage { min-height: 0; }
+}
+@media (max-width: 760px) {
+  .carousel-row { flex-direction: column; }
+  .shuffle-btn { flex: 0 0 auto; flex-direction: row; padding: 9px 16px; width: 100%; }
+  .shuffle-text { writing-mode: horizontal-tb; letter-spacing: 0.2em; }
+}
+
+/* ===== 数据概览 ===== */
 .stat-grid { margin-bottom: 14px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .stat-card { padding: 16px 15px 14px; }
 @media (max-width: 1180px) {
@@ -1052,7 +1144,7 @@ html[data-theme="dark"] .decor-float { opacity: 0.3; }
 /* 冷知识：从小猫头顶右上冒出，形如想象的泡泡（中屏猫在右下，泡泡向左展开） */
 /* 冷知识：从小猫头顶缓缓冒出，形如想象的泡泡（中屏猫在右下，泡泡向左展开） */
 .cat-mascot.cat-site .cat-meow {
-  max-width: 380px; white-space: normal; text-align: center;
+  width: max-content; max-width: 380px; white-space: normal; text-align: center;
   font-size: 17px; line-height: 1.7; padding: 12px 20px;
   border-radius: 18px; border-width: 2px;
   font-weight: 600;
