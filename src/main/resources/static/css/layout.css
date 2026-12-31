@@ -1028,3 +1028,18 @@ html[data-theme="dark"] .side-season-line { color: #e9d7b5; }
 }
 @media (max-width: 1450px) { .df-a { left: 8px; } .df-c { left: 14px; } }
 html[data-theme="dark"] .decor-float { opacity: 0.3; }
+
+/* ===== 登录页小猫定位（2026-12-31）：居中在登录卡片正上方 ===== */
+.auth-cat-wrap {
+  display: flex; justify-content: center; align-items: flex-end;
+  margin-bottom: -10px; position: relative; z-index: 6;
+}
+
+/* ===== 小猫标题旁布局 + 冷却态（2026-12-31） ===== */
+.auth-title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.auth-title-row h2 { margin: 0; }
+.auth-cat-wrap { display: flex; justify-content: center; align-items: flex-end; }
+.cat-mascot.cooling { opacity: 0.72; cursor: default; }
+.cat-mascot.small { filter: drop-shadow(0 5px 8px rgba(80, 55, 20, 0.18)); }
+.auth-title-row .cat-mascot { margin-right: -6px; align-self: flex-start; }
+.auth-title-row { min-height: 96px; }

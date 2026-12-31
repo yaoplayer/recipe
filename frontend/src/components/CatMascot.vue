@@ -1,10 +1,14 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 
+const props = defineProps({
+  covering: { type: Boolean, default: false },
+  small: { type: Boolean, default: false },
+});
+
 /* 眼睛跟随鼠标 */
 const pupil = ref({ x: 0, y: 0 });
 const catRef = ref(null);
-/* 点击反馈：挤压弹跳 + 眯眼 + 喵气泡 + 音效 */
 const excited = ref(false);
 const blink = ref(false);
 const meowText = ref('');
@@ -18,15 +22,27 @@ function onMove(e) {
   if (!el) return;
   const r = el.getBoundingClientRect();
   const cx = r.left + r.width / 2;
-  const cy = r.top + r.height * 0.42;
+  const cy = r.top + r.height * 0.4;
   const dx = e.clientX - cx;
   const dy = e.clientY - cy;
   const dist = Math.hypot(dx, dy) || 1;
-  const max = 4.6;
+  const max = 4.2;
   pupil.value = { x: (dx / dist) * max, y: (dy / dist) * max };
 }
 
-function meow() {
+let meowBuffer = null;
+function loadMeow() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    fetch('/sounds/meow-1.ogg')
+      .then((r) => r.arrayBuffer())
+      .then((buf) => audioCtx.decodeAudioData(buf))
+      .then((decoded) => { meowBuffer = decoded; })
+      .catch(() => { meowBuffer = null; });
+  } catch (e) { meowBuffer = null; }
+}
+function synthMeow() {
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -53,10 +69,29 @@ function meow() {
       o.start(t0);
       o.stop(t0 + 0.42);
     });
-  } catch (e) { /* 无声环境静默 */ }
+  } catch (e) { /* 静默 */ }
 }
-
+function meow() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (meowBuffer) {
+      const src = audioCtx.createBufferSource();
+      src.buffer = meowBuffer;
+      src.playbackRate.value = 0.9 + Math.random() * 0.25;
+      const g = audioCtx.createGain();
+      g.gain.value = 0.6;
+      src.connect(g).connect(audioCtx.destination);
+      src.start();
+    } else {
+      synthMeow();
+    }
+  } catch (e) { /* 静默 */ }
+}
 function onCatClick() {
+  if (cooling.value) return;
+  cooling.value = true;
+  setTimeout(() => { cooling.value = false; }, 1500);
   excited.value = true;
   meow();
   const words = ['喵~', '喵呜！', '喵？', '喵喵~'];
@@ -75,13 +110,41 @@ function scheduleBlink() {
   }, 2600 + Math.random() * 3400);
 }
 
-const happy = computed(() => excited.value);
+const eyesShut = computed(() => covering.value || excited.value);
+const covering = ref(props.covering);
+const cooling = ref(false);
+const rootClass = computed(() => ({
+  excited: excited.value,
+  blink: blink.value,
+  covering: covering.value,
+  small: props.small,
+  cooling: cooling.value,
+}));
+function onDocFocusIn(e) {
+  const t = e.target;
+  covering.value = Boolean(t && t.matches && t.matches('input[type="password"]'));
+}
+function onDocFocusOut(e) {
+  const t = e.target;
+  if (t && t.matches && t.matches('input[type="password"]')) covering.value = false;
+}
+let coverPoll = 0;
 onMounted(() => {
   window.addEventListener('mousemove', onMove, { passive: true });
+  document.addEventListener('focusin', onDocFocusIn);
+  document.addEventListener('focusout', onDocFocusOut);
+  coverPoll = setInterval(() => {
+    const el = document.activeElement;
+    covering.value = Boolean(el && el.matches && el.matches('input[type="password"]'));
+  }, 350);
   scheduleBlink();
+  loadMeow();
 });
 onBeforeUnmount(() => {
   window.removeEventListener('mousemove', onMove);
+  document.removeEventListener('focusin', onDocFocusIn);
+  document.removeEventListener('focusout', onDocFocusOut);
+  clearInterval(coverPoll);
   clearTimeout(blinkTimer);
   clearTimeout(meowTimer);
   clearTimeout(exciteTimer);
@@ -89,13 +152,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="catRef" class="cat-mascot" :class="{ excited, blink }" @click="onCatClick"
-       role="img" aria-label="拾味小猫" title="点我一下试试">
+  <div ref="catRef" class="cat-mascot" :class="rootClass" @click="onCatClick"
+       role="img" :aria-label="covering ? '小猫捂住了眼睛' : '拾味小猫'" :title="covering ? '喵！我不看密码' : '点我一下试试'">
     <span v-if="meowText" class="cat-meow" aria-hidden="true">{{ meowText }}</span>
-    <svg viewBox="0 0 130 120" width="118" height="109" fill="none">
+    <svg viewBox="0 0 130 120" :width="small ? 92 : 112" :height="small ? 80 : 103" fill="none">
       <!-- 尾巴 -->
-      <path class="cat-tail" d="M96 96 Q126 92 122 66 Q120 52 108 54" stroke="#d98b3f" stroke-width="11"
-            stroke-linecap="round" />
+      <path class="cat-tail" d="M96 96 Q126 92 122 66 Q120 52 108 54" stroke="#d98b3f" stroke-width="11" stroke-linecap="round" />
       <!-- 身体 -->
       <ellipse cx="62" cy="94" rx="34" ry="24" fill="#eda75f" />
       <ellipse cx="62" cy="102" rx="22" ry="14" fill="#fdf3e3" />
@@ -114,7 +176,7 @@ onBeforeUnmount(() => {
           <ellipse cx="44" cy="40" rx="4.6" ry="5.4" fill="#3a2d1e" />
           <circle cx="46" cy="37.5" r="1.7" fill="#fff" />
         </g>
-        <path class="happy-eye" d="M37 40 Q44 33 51 40" stroke="#3a2d1e" stroke-width="3" stroke-linecap="round" />
+        <path class="shut-eye" d="M37 40 Q44 34 51 40" stroke="#3a2d1e" stroke-width="3" stroke-linecap="round" />
       </g>
       <g class="cat-eye eye-r">
         <ellipse cx="74" cy="40" rx="8.5" ry="9" fill="#fffdf7" />
@@ -122,7 +184,7 @@ onBeforeUnmount(() => {
           <ellipse cx="74" cy="40" rx="4.6" ry="5.4" fill="#3a2d1e" />
           <circle cx="76" cy="37.5" r="1.7" fill="#fff" />
         </g>
-        <path class="happy-eye" d="M67 40 Q74 33 81 40" stroke="#3a2d1e" stroke-width="3" stroke-linecap="round" />
+        <path class="shut-eye" d="M67 40 Q74 34 81 40" stroke="#3a2d1e" stroke-width="3" stroke-linecap="round" />
       </g>
       <!-- 鼻子与嘴 -->
       <path d="M56 51 L62 51 L59 55 Z" fill="#c96a52" />
@@ -132,9 +194,11 @@ onBeforeUnmount(() => {
         <path d="M30 48 L14 44" /><path d="M31 53 L15 54" /><path d="M31 58 L17 63" />
         <path d="M88 48 L104 44" /><path d="M87 53 L103 54" /><path d="M87 58 L101 63" />
       </g>
-      <!-- 爪子 -->
-      <ellipse cx="50" cy="113" rx="9" ry="5.5" fill="#fdf3e3" />
-      <ellipse cx="74" cy="113" rx="9" ry="5.5" fill="#fdf3e3" />
+      <!-- 前爪（输入密码时捂眼） -->
+      <g class="cat-paws">
+        <ellipse class="paw paw-l" cx="48" cy="104" rx="9.5" ry="7" fill="#fdf3e3" stroke="#d9b98c" stroke-width="1.2" />
+        <ellipse class="paw paw-r" cx="72" cy="104" rx="9.5" ry="7" fill="#fdf3e3" stroke="#d9b98c" stroke-width="1.2" />
+      </g>
       <!-- 项圈与铃铛 -->
       <path d="M34 68 Q58 80 82 68" stroke="#a5413b" stroke-width="6" stroke-linecap="round" />
       <circle cx="58" cy="80" r="6" fill="#e9c46a" stroke="#c49a3f" stroke-width="1.5" />
@@ -145,21 +209,28 @@ onBeforeUnmount(() => {
 
 <style>
 .cat-mascot {
-  position: fixed; right: 26px; bottom: 20px; z-index: 38;
-  cursor: pointer; user-select: none; line-height: 0;
-  filter: drop-shadow(0 10px 14px rgba(80, 55, 20, 0.22));
-  transition: filter 0.25s ease;
+  display: inline-block; line-height: 0;
+  cursor: pointer; user-select: none;
+  filter: drop-shadow(0 8px 12px rgba(80, 55, 20, 0.2));
+  transition: filter 0.25s ease, transform 0.25s ease;
 }
-.cat-mascot:hover { filter: drop-shadow(0 14px 18px rgba(80, 55, 20, 0.3)); }
+.cat-mascot:hover { filter: drop-shadow(0 12px 16px rgba(80, 55, 20, 0.28)); transform: translateY(-2px); }
 .cat-mascot svg { overflow: visible; }
 .cat-mascot .cat-tail { transform-origin: 96px 96px; animation: catSway 3.2s ease-in-out infinite alternate; }
-.cat-mascot .pupil { transition: transform 0.12s ease; }
-.cat-mascot .cat-eye { transform-origin: center; transform-box: fill-box; transition: transform 0.1s ease; }
-.cat-mascot.blink .cat-eye { transform: scaleY(0.12); }
-.cat-mascot .happy-eye { opacity: 0; }
-.cat-mascot.excited .happy-eye { opacity: 1; }
+.cat-mascot .pupil { transition: transform 0.12s ease, opacity 0.15s ease; }
+.cat-mascot .shut-eye { opacity: 0; transition: opacity 0.12s ease; }
+.cat-mascot.blink .cat-eye { transform: scaleY(0.12); transform-origin: center; transform-box: fill-box; }
+.cat-mascot .cat-paws .paw { transition: transform 0.45s cubic-bezier(0.34, 1.4, 0.5, 1); transform-origin: center; transform-box: fill-box; }
+/* 输入密码：捂住眼睛 */
+.cat-mascot.covering .pupil { opacity: 0; }
+.cat-mascot.covering .shut-eye { opacity: 1; }
+.cat-mascot.covering .paw-l { transform: translate(-6px, -60px) rotate(-12deg); }
+.cat-mascot.covering .paw-r { transform: translate(8px, -60px) rotate(12deg); }
+.cat-mascot.covering .cat-tail { animation-duration: 1.6s; }
+/* 点击开心 */
+.cat-mascot.excited .shut-eye { opacity: 1; }
 .cat-mascot.excited .pupil { opacity: 0; }
-.cat-mascot.excited .cat-eye { transform: none; }
+.cat-mascot.excited .cat-paws .paw { transform: translate(0, -8px); }
 .cat-mascot.excited svg { animation: catBounce 0.42s ease; }
 .cat-mascot.excited .cat-ear { transform-origin: center; transform-box: fill-box; animation: earWiggle 0.36s ease; }
 @keyframes catSway { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
@@ -172,7 +243,7 @@ onBeforeUnmount(() => {
 }
 @keyframes earWiggle { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-9deg); } 65% { transform: rotate(8deg); } }
 .cat-meow {
-  position: absolute; top: -30px; left: 50%; transform: translateX(-50%);
+  position: absolute; top: -26px; left: 50%; transform: translateX(-50%);
   background: var(--surface, #fff8ec); border: 1px solid rgba(176, 138, 74, 0.5);
   color: #7c5a34; font-family: var(--font-display), serif; font-size: 14px; line-height: 1;
   padding: 5px 12px; border-radius: 10px; white-space: nowrap;
@@ -189,9 +260,5 @@ onBeforeUnmount(() => {
   18% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
   80% { opacity: 1; }
   100% { opacity: 0; transform: translateX(-50%) translateY(-8px); }
-}
-@media (max-width: 760px) {
-  .cat-mascot { right: 14px; bottom: 12px; }
-  .cat-mascot svg { width: 92px; height: 85px; }
 }
 </style>
