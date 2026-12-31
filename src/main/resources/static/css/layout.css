@@ -873,6 +873,7 @@ html[data-theme="dark"] .footer-motto-btn:hover .footer-motto-text { color: #d98
   font-size: 12px; color: rgba(233, 215, 181, 0.72);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.ci-seg + .ci-seg::before { content: ' · '; }
 .carousel-empty {
   display: flex; align-items: center; justify-content: center; min-height: 130px;
   color: rgba(233, 215, 181, 0.75); font-size: 15px;

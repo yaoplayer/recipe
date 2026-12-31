@@ -199,7 +199,7 @@ onMounted(async () => {
 
       <div v-if="store.guest && !store.user" class="panel guest-hint">
         <Icon name="users" :size="16" />
-        <span><strong>游客体验</strong> · 可以完整地写一份菜谱试试手；点「保存」时会邀请你登录，菜谱会好好等你。</span>
+        <span>游客体验 · 可以完整地写一份菜谱试试手；点「保存」时会邀请你登录，菜谱会好好等你。</span>
       </div>
 
       <form class="editor-layout" novalidate @submit.prevent="save">

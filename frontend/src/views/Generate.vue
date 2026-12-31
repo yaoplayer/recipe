@@ -254,7 +254,7 @@ onMounted(async () => {
 
     <div v-if="!store.user" class="panel guest-hint">
       <Icon name="users" :size="16" />
-      <span><strong>游客体验</strong> · 现在就能让拾味写菜谱：生成的菜谱会直接展示在这里（预览，不消耗保存位）。注册登录后，菜谱会自动收进菜谱本并留下生成记录。</span>
+      <span>游客体验 · 现在就能让拾味写菜谱：生成的菜谱会直接展示在这里（预览，不消耗保存位）。注册登录后，菜谱会自动收进菜谱本并留下生成记录。</span>
     </div>
 
     <div class="gen-grid">

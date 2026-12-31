@@ -142,8 +142,8 @@ function carouselGo(d) {
 }
 
 function carouselMeta(it) {
-  const parts = [it.cuisine, it.difficulty, it.totalMinutes ? `约 ${it.totalMinutes} 分钟` : ''].filter(Boolean);
-  return parts.join(' · ') || '家常美味';
+  const parts = [it.cuisine || '家常', it.difficulty, it.totalMinutes ? `约 ${it.totalMinutes} 分钟` : ''];
+  return parts.filter(Boolean);
 }
 
 const shuffleBusy = ref(false);
@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
                    :href="`#/recipes/${it.id}`">
                   <span class="ci-emoji" aria-hidden="true">{{ artEmoji(it) }}</span>
                   <strong class="ci-title">{{ it.title }}</strong>
-                  <span class="ci-meta">{{ carouselMeta(it) }}</span>
+                  <span class="ci-meta"><span v-for="(seg, si) in carouselMeta(it)" :key="si" class="ci-seg">{{ seg }}</span></span>
                 </a>
               </div>
               <div v-else :key="'empty'" class="carousel-slide carousel-empty">

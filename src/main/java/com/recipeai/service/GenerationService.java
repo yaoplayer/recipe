@@ -14,6 +14,7 @@ import com.recipeai.dto.recipe.RecipeDetail;
 import com.recipeai.llm.LlmClient;
 import com.recipeai.llm.LlmException;
 import com.recipeai.llm.LlmMessage;
+import com.recipeai.llm.MockLlmClient;
 import com.recipeai.llm.LlmRequest;
 import com.recipeai.llm.LlmResponse;
 import com.recipeai.llm.PromptBuilder;
@@ -40,6 +41,7 @@ import java.util.List;
 public class GenerationService {
 
     private final LlmClient llmClient;
+    private final MockLlmClient mockLlmClient;
     private final LlmProperties llmProperties;
     private final PromptBuilder promptBuilder;
     private final PromptService promptService;
@@ -52,6 +54,8 @@ public class GenerationService {
     private final CacheService cacheService;
 
     public GenerationOutcome generate(Long userId, GenerationRequest request) {
+        // 游客预览固定走本地模拟客户端：无鉴权入口不消耗真实模型额度，防止被刷
+        LlmClient client = (userId == null) ? mockLlmClient : llmClient;
         PromptTemplate template = promptService.getActiveEntity();
         List<LlmMessage> messages = promptBuilder.buildMessages(template, request);
         int maxAttempts = Math.max(1, llmProperties.getMaxAttempts());
@@ -73,7 +77,7 @@ public class GenerationService {
             long callStarted = System.currentTimeMillis();
             LlmResponse response;
             try {
-                response = llmClient.chat(new LlmRequest(messages, temperature, maxTokens,
+                response = client.chat(new LlmRequest(messages, temperature, maxTokens,
                         llmProperties.isJsonMode(), request));
             } catch (LlmException e) {
                 latencyMs += System.currentTimeMillis() - callStarted;
@@ -121,7 +125,7 @@ public class GenerationService {
             if (userId == null) {
                 RecipeDetail preview = recipeService.previewFromGenerated(normalized);
                 return new GenerationOutcome(null, "SUCCESS", null, preview, null,
-                        llmClient.provider(), currentModel, attempts, latencyMs, promptTokens, completionTokens);
+                        client.provider(), currentModel, attempts, latencyMs, promptTokens, completionTokens);
             }
             RecipeDetail recipe = recipeService.createGenerated(userId, normalized, currentModel);
             GenerationRecord record = newRecord(userId, request, template, "SUCCESS", recipe.id(),
@@ -129,19 +133,19 @@ public class GenerationService {
             generationRecordMapper.insert(record);
             cacheService.bumpVersion("stats:ver");
             return new GenerationOutcome(record.getId(), "SUCCESS", recipe.id(), recipe, null,
-                    llmClient.provider(), currentModel, attempts, latencyMs, promptTokens, completionTokens);
+                    client.provider(), currentModel, attempts, latencyMs, promptTokens, completionTokens);
         }
 
         if (userId == null) {
             return new GenerationOutcome(null, "FAILED", null, null, lastError,
-                    llmClient.provider(), currentModel, attempts, latencyMs, promptTokens, completionTokens);
+                    client.provider(), currentModel, attempts, latencyMs, promptTokens, completionTokens);
         }
         GenerationRecord record = newRecord(userId, request, template, "FAILED", null,
                 currentModel, attempts, latencyMs, promptTokens, completionTokens, lastError, raw);
         generationRecordMapper.insert(record);
         cacheService.bumpVersion("stats:ver");
         return new GenerationOutcome(record.getId(), "FAILED", null, null, lastError,
-                llmClient.provider(), currentModel, attempts, latencyMs, promptTokens, completionTokens);
+                client.provider(), currentModel, attempts, latencyMs, promptTokens, completionTokens);
     }
 
     public PageResult<GenerationRecordView> listRecords(Long userId, int page, int size) {

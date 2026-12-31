@@ -33,6 +33,8 @@ export function enterGuest() {
     location.hash = '#/recipes';
   }
   setTimeout(() => { store.guest = true; }, 60);
+  // 游客也拉一次引擎状态，顶栏徽章不再显示"状态未知"（/api/health 是公开接口）
+  api.health().then((h) => { store.health = h; }).catch(() => { store.health = null; });
 }
 export function exitGuest() {
   store.guest = false;
@@ -59,6 +61,9 @@ export async function boot() {
         store.authError = error.message || '';
       }
     }
+  } else {
+    // 未登录访客也拉一次引擎状态，避免顶栏显示"状态未知"
+    store.health = await api.health().catch(() => null);
   }
   if (store.user) ensureHash();
   store.ready = true;
