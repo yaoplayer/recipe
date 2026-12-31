@@ -1131,12 +1131,12 @@ html[lang="en"] .side-season-sub {
   writing-mode: horizontal-tb; height: auto; white-space: normal; text-align: center;
   letter-spacing: 0.06em;
 }
-@media (min-width: 1560px) {
+@media (min-width: 1360px) {
   html[lang="en"] .cat-mascot.cat-site { top: calc(46% + 130px); }
 }
   font-size: 11px; font-weight: 700; transform: rotate(-8deg);
 }
-@media (min-width: 1560px) { .side-season { display: flex; } }
+@media (min-width: 1360px) { .side-season { display: flex; } }
 html[data-theme="dark"] .side-season { background: rgba(38, 30, 22, 0.6); box-shadow: inset 0 0 0 3px rgba(20, 16, 12, 0.9), inset 0 0 0 4px rgba(201, 173, 124, 0.25); }
 html[data-theme="dark"] .side-season-line { color: #e9d7b5; }
 /* 悬浮抽菜球 */
@@ -1235,7 +1235,7 @@ html[data-theme="dark"] .decor-float { opacity: 0.3; }
   background: var(--surface, #fff8ec);
 }
 /* 宽屏（时令竖签可见时）：小猫坐到「冬进补，春打虎」签的下面（下移留出间隙），泡泡从右侧升起避开签框 */
-@media (min-width: 1560px) {
+@media (min-width: 1360px) {
   .side-season { top: 46%; }
   .cat-mascot.cat-site {
     left: 260px; right: auto; bottom: auto;
