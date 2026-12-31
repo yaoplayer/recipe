@@ -7,7 +7,22 @@ export const store = reactive({
   health: null,
   ready: false,
   authError: '',
+  // 游客登录引导弹窗：{ show, title, message }；互动操作（点赞/收藏/评论/保存）与受限页均通过它提醒
+  guestGate: null,
 });
+
+/** 游客尝试互动/进入受限页时，弹出登录引导（而非粗暴报错或跳转）。 */
+export function requireLogin(message, title) {
+  store.guestGate = {
+    show: true,
+    title: title || '这一步需要登录',
+    message: message || '登录后就能把喜欢的菜谱收进你的厨房。',
+  };
+}
+
+export function closeGuestGate() {
+  store.guestGate = null;
+}
 
 /** 游客模式：免登录浏览菜谱库；写操作会引导回登录页。 */
 export function enterGuest() {

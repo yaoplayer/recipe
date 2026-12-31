@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import Icon from '../components/Icon.vue';
 import CookOverlay from '../components/CookOverlay.vue';
 import { api } from '../lib/api.js';
+import { store, requireLogin } from '../lib/store.js';
 import { currentLang } from '../lib/i18n.js';
 import { setTitle, toast, confirmDialog, downloadBlob, formatDate, artEmoji, toneOf, difficultyClass } from '../lib/ui.js';
 
@@ -158,6 +159,10 @@ async function loadComments() {
 }
 
 async function toggleLike() {
+  if (store.guest && !store.user) {
+    requireLogin('登录后就能给喜欢的菜谱点赞，鼓励一下写菜谱的人。', '点赞需要登录');
+    return;
+  }
   if (likeBusy.value) return;
   likeBusy.value = true;
   try {
@@ -173,6 +178,10 @@ async function toggleLike() {
 }
 
 async function toggleFav() {
+  if (store.guest && !store.user) {
+    requireLogin('登录后就能把这道菜收进你的收藏，随时翻出来做。', '收藏需要登录');
+    return;
+  }
   if (favBusy.value) return;
   favBusy.value = true;
   try {
@@ -258,6 +267,10 @@ async function submitRevision() {
 }
 
 async function addComment() {
+  if (store.guest && !store.user) {
+    requireLogin('登录后就能和大家聊聊这道菜的做法与心得。', '评论需要登录');
+    return;
+  }
   if (commentBusy.value) return;
   const content = commentInput.value.trim();
   if (!content) {

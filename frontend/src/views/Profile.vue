@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import Icon from '../components/Icon.vue';
 import RecipeCard from '../components/RecipeCard.vue';
 import { api } from '../lib/api.js';
+import { store, requireLogin } from '../lib/store.js';
 import { setTitle, formatDate, toast } from '../lib/ui.js';
 
 const route = useRoute();
@@ -41,6 +42,10 @@ async function load() {
 }
 
 async function toggleFollow() {
+  if (store.guest && !store.user) {
+    requireLogin('登录后就能关注喜欢的厨友，第一时间看到新菜谱。', '关注需要登录');
+    return;
+  }
   if (followBusy.value) return;
   followBusy.value = true;
   try {

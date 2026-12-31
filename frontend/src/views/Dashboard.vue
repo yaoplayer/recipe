@@ -146,8 +146,19 @@ function carouselMeta(it) {
   return parts.join(' · ') || '家常美味';
 }
 
+const shuffleBusy = ref(false);
+let lastShuffleAt = 0;
+
 function shuffleCarousel() {
-  loadCarousel();
+  // 连点节流：防止高并发重复拉取
+  const now = Date.now();
+  if (shuffleBusy.value || now - lastShuffleAt < 1500) {
+    if (now - lastShuffleAt > 800) toast('点太快啦，推荐正在换～', 'info');
+    return;
+  }
+  lastShuffleAt = now;
+  shuffleBusy.value = true;
+  loadCarousel().finally(() => { shuffleBusy.value = false; });
   toast('换了一批推荐，慢慢挑～', 'success');
 }
 
@@ -247,7 +258,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </div>
-        <button type="button" class="shuffle-btn" title="换一批推荐" @click="shuffleCarousel">
+        <button type="button" class="shuffle-btn" :disabled="shuffleBusy" title="换一批推荐" @click="shuffleCarousel">
           <span class="shuffle-icon"><Icon name="refresh" :size="17" /></span>
           <span class="shuffle-text">换一换</span>
         </button>

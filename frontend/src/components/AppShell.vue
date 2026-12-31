@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import Icon from './Icon.vue';
 import PrefToggles from './PrefToggles.vue';
 import CatMascot from './CatMascot.vue';
-import { store, logout, exitGuest } from '../lib/store.js';
+import { store, logout, exitGuest, closeGuestGate, requireLogin } from '../lib/store.js';
 import { toast, artEmoji } from '../lib/ui.js';
 import { api } from '../lib/api.js';
 
@@ -159,6 +159,12 @@ async function doLogout() {
   toast('已退出登录', 'info');
   router.replace('/dashboard');
 }
+
+/* 游客登录引导弹窗 */
+function gateLogin() {
+  exitGuest();
+  closeGuestGate();
+}
 </script>
 
 <template>
@@ -237,5 +243,23 @@ async function doLogout() {
         </div>
       </main>
     </div>
+
+    <!-- 游客登录引导弹窗：统一的"提醒但不打扰"体验 -->
+    <Teleport to="body">
+      <Transition name="gate">
+        <div v-if="store.guestGate && store.guestGate.show" class="gate-mask" @click.self="closeGuestGate">
+          <div class="gate-card" role="dialog" aria-modal="true" :aria-label="store.guestGate.title">
+            <span class="gate-emoji" aria-hidden="true">🐱</span>
+            <h3 class="gate-title">{{ store.guestGate.title }}</h3>
+            <p class="gate-msg">{{ store.guestGate.message }}</p>
+            <p class="gate-hint">登录后还可以收藏菜谱、点赞、写评论，把你的味道记下来。</p>
+            <div class="gate-actions">
+              <a class="btn btn-primary gate-login" href="#/" @click="gateLogin">去登录 / 注册</a>
+              <button type="button" class="btn btn-ghost" @click="closeGuestGate">先逛逛</button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import Icon from './Icon.vue';
 import { api } from '../lib/api.js';
 import { toast, toneOf, artEmoji } from '../lib/ui.js';
+import { store, requireLogin } from '../lib/store.js';
 
 const props = defineProps({
   recipe: { type: Object, required: true },
@@ -21,6 +22,11 @@ const sourceMap = {
 const source = computed(() => sourceMap[props.recipe.source] || sourceMap.MANUAL);
 
 async function toggleFav() {
+  // 游客：弹登录引导，不打扰浏览
+  if (store.guest && !store.user) {
+    requireLogin('登录后就能把这道菜收进你的收藏，随时翻出来做。', '收藏需要登录');
+    return;
+  }
   try {
     const result = await api.toggleFavorite(props.recipe.id);
     toast(result.favorited ? '已加入收藏' : '已取消收藏', 'success');

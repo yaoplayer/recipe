@@ -929,6 +929,41 @@ html[data-theme="dark"] .footer-motto-btn:hover .footer-motto-text { color: #d98
   .shuffle-text { writing-mode: horizontal-tb; letter-spacing: 0.2em; }
 }
 
+/* ===== 游客登录引导弹窗（2027-01-01）：提醒但不打扰 ===== */
+.gate-mask {
+  position: fixed; inset: 0; z-index: 200;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(24, 18, 12, 0.5);
+  backdrop-filter: blur(3px);
+}
+.gate-card {
+  width: min(400px, 92vw);
+  background: var(--surface, #fff8ec);
+  border: 1px solid rgba(176, 138, 74, 0.4);
+  border-radius: 18px;
+  padding: 30px 30px 26px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(24, 18, 12, 0.4);
+}
+.gate-emoji { font-size: 44px; line-height: 1; }
+.gate-title {
+  margin: 12px 0 8px;
+  font-family: var(--font-display); font-size: 21px; color: #4a3727;
+}
+.gate-msg { margin: 0; font-size: 14.5px; line-height: 1.8; color: #7c5a34; }
+.gate-hint {
+  margin: 10px 0 0; padding: 9px 12px;
+  font-size: 12.5px; line-height: 1.7; color: #9a8568;
+  background: rgba(178, 58, 43, 0.06); border-radius: 10px;
+}
+.gate-actions { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
+.gate-login { flex: 1; }
+.gate-actions .btn-ghost { flex: 1; }
+.gate-enter-active, .gate-leave-active { transition: opacity 0.25s ease; }
+.gate-enter-active .gate-card, .gate-leave-active .gate-card { transition: transform 0.25s ease; }
+.gate-enter-from, .gate-leave-to { opacity: 0; }
+.gate-enter-from .gate-card, .gate-leave-to .gate-card { transform: translateY(14px) scale(0.97); }
+
 /* ===== 数据概览 ===== */
 .stat-grid { margin-bottom: 14px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .stat-card { padding: 16px 15px 14px; }

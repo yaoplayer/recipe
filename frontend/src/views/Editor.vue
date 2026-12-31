@@ -3,6 +3,7 @@ import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Icon from '../components/Icon.vue';
 import { api } from '../lib/api.js';
+import { store, requireLogin } from '../lib/store.js';
 import { setTitle, toast } from '../lib/ui.js';
 
 const route = useRoute();
@@ -54,6 +55,11 @@ function numberOrNull(raw, label, options = {}) {
 
 async function save() {
   if (saving.value) return;
+  // 游客可以完整体验写菜谱，只是保存时引导登录
+  if (store.guest && !store.user) {
+    requireLogin('你的菜谱写得很好了！登录后就能保存进菜谱本，还能分享到社区。', '保存需要登录');
+    return;
+  }
   error.value = '';
   try {
     const title = form.title.trim();
@@ -190,6 +196,11 @@ onMounted(async () => {
           <p class="page-sub">{{ editing ? '修改食材与步骤后保存，更新会立即生效。' : '把你的拿手菜写下来。手写菜谱和写出来的菜谱放在同一个菜谱本里，方便统一查找和管理。' }}</p>
         </div>
       </header>
+
+      <div v-if="store.guest && !store.user" class="panel guest-hint">
+        <Icon name="users" :size="16" />
+        <span><strong>游客体验</strong> · 可以完整地写一份菜谱试试手；点「保存」时会邀请你登录，菜谱会好好等你。</span>
+      </div>
 
       <form class="editor-layout" novalidate @submit.prevent="save">
         <div class="editor-main">

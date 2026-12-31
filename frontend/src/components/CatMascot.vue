@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { toast } from '../lib/ui.js';
 
 const props = defineProps({
   covering: { type: Boolean, default: false },
@@ -93,6 +94,8 @@ function meow() {
 const wordQueue = [];
 let showing = false;
 let lastMeowAt = 0;
+let lastClickAt = 0;
+let fastTipAt = 0;
 
 /** 抽一句话，避免与队列尾或当前正在显示的句子重复。 */
 function pickWord(pool) {
@@ -106,14 +109,29 @@ function pickWord(pool) {
 }
 
 function onCatClick() {
+  const now = Date.now();
+  const gap = now - lastClickAt;
+  lastClickAt = now;
+  // 连点过快：提示并忽略这次点击，防止刷屏与高并发
+  if (gap < 700) {
+    if (now - fastTipAt > 2000) {
+      fastTipAt = now;
+      toast('点太快啦，让小猫一条条说完～', 'info');
+    }
+    return;
+  }
   // 每次点击都排进队列，气泡会一条条缓缓冒出（队列上限 6 条防刷屏）
   const pool = (props.words && props.words.length) ? props.words : ['喵~', '喵呜！', '喵？', '喵喵~'];
-  if (wordQueue.length < 6) {
-    const w = pickWord(pool);
-    if (w) wordQueue.push(w);
+  if (wordQueue.length >= 6) {
+    if (now - fastTipAt > 2000) {
+      fastTipAt = now;
+      toast('排队的冷知识有点多，等我慢慢说完～', 'info');
+    }
+    return;
   }
+  const w = pickWord(pool);
+  if (w) wordQueue.push(w);
   // 喵叫与兴奋动画做轻节流：300ms 内只触发一次，避免音效重叠
-  const now = Date.now();
   if (now - lastMeowAt > 300) {
     lastMeowAt = now;
     excited.value = true;
