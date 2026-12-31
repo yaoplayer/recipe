@@ -33,8 +33,8 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
         String header = request.getHeader("Authorization");
-        // 游客模式：未登录时放行菜谱库的只读浏览（列表 / 详情 / 相似推荐）。
-        if ((header == null || !header.startsWith(BEARER_PREFIX)) && isVisitorReadAllowed(request)) {
+        // 游客模式：放行只读浏览与无需账号的体验功能。
+        if ((header == null || !header.startsWith(BEARER_PREFIX)) && isVisitorAllowed(request)) {
             return true;
         }
         if (header == null || !header.startsWith(BEARER_PREFIX)) {
@@ -72,15 +72,24 @@ public class AuthInterceptor implements HandlerInterceptor {
         UserContext.clear();
     }
 
-    /** 游客可浏览的只读接口：菜谱列表、菜谱详情与相似推荐。 */
-    private boolean isVisitorReadAllowed(HttpServletRequest request) {
-        if (!"GET".equalsIgnoreCase(request.getMethod())) {
-            return false;
-        }
+    /** 游客可访问的接口：只读浏览 + 无需账号的体验功能（生成走预览模式，不落库）。 */
+    private boolean isVisitorAllowed(HttpServletRequest request) {
+        String method = request.getMethod();
         String uri = request.getRequestURI();
-        return uri.equals("/api/recipes") || uri.matches("/api/recipes/\\d+")
-                || uri.matches("/api/recipes/\\d+/similar")
-                || uri.matches("/api/recipes/\\d+/comments");
+        if ("GET".equalsIgnoreCase(method)) {
+            // 只读浏览：菜谱列表 / 详情 / 相似推荐 / 评论，社区动态，用户主页
+            return uri.equals("/api/recipes") || uri.matches("/api/recipes/\\d+")
+                    || uri.matches("/api/recipes/\\d+/similar")
+                    || uri.matches("/api/recipes/\\d+/comments")
+                    || uri.equals("/api/community/feed")
+                    || uri.matches("/api/users/\\d+/profile");
+        }
+        if ("POST".equalsIgnoreCase(method)) {
+            // 体验功能：AI 生成菜谱（游客预览，不保存），冰箱食材匹配（本地查询）
+            return uri.equals("/api/generations")
+                    || uri.equals("/api/recommendations/by-ingredients");
+        }
+        return false;
     }
 
     private boolean reject(HttpServletResponse response, int status, String message) throws IOException {

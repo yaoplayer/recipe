@@ -1039,25 +1039,70 @@ html[data-theme="dark"] .decor-float { opacity: 0.3; }
 .auth-title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .auth-title-row h2 { margin: 0; }
 .auth-cat-wrap { display: flex; justify-content: center; align-items: flex-end; }
-.cat-mascot.cooling { opacity: 0.72; cursor: default; }
 .cat-mascot.small { filter: drop-shadow(0 5px 8px rgba(80, 55, 20, 0.18)); }
 .auth-title-row .cat-mascot { margin-right: -6px; align-self: flex-start; }
 .auth-title-row { min-height: 96px; }
 
-/* ===== 小猫常驻全站（2026-12-31）：与抽菜球并排 ===== */
+/* ===== 小猫常驻全站（2026-12-31）：右侧白色空闲区，抽签按钮正下方；宽屏移至时令签下方 ===== */
 .cat-mascot.cat-site {
-  position: fixed; left: 24px; bottom: 20px; z-index: 44;
-  width: 84px;
+  position: fixed; right: 26px; bottom: 96px; z-index: 44;
+  width: 110px;
 }
-.cat-mascot.cat-site svg { width: 84px; height: 78px; }
+.cat-mascot.cat-site svg { width: 110px; height: 101px; }
+/* 冷知识：从小猫头顶右上冒出，形如想象的泡泡（中屏猫在右下，泡泡向左展开） */
+/* 冷知识：从小猫头顶缓缓冒出，形如想象的泡泡（中屏猫在右下，泡泡向左展开） */
 .cat-mascot.cat-site .cat-meow {
   max-width: 380px; white-space: normal; text-align: center;
-  font-size: 17px; line-height: 1.7; padding: 12px 20px; border-radius: 12px;
+  font-size: 17px; line-height: 1.7; padding: 12px 20px;
+  border-radius: 18px; border-width: 2px;
   font-weight: 600;
+  top: auto; bottom: calc(100% + 4px); left: auto; right: -16px;
+  transform: none;
+  /* 缓缓冒出（约 0.8s）→ 满满停留 3 秒 → 轻轻散去 */
+  animation: meowPopSite 4.2s cubic-bezier(0.3, 0.5, 0.4, 1) forwards;
+}
+@keyframes meowPopSite {
+  0% { opacity: 0; transform: translateY(16px) scale(0.82); }
+  19% { opacity: 1; transform: translateY(0) scale(1); }
+  88% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+.cat-mascot.cat-site .cat-meow::after {
+  /* 想象泡泡：靠近气泡的大圆点（猫在气泡右下） */
+  left: auto; right: 18px; top: auto; bottom: -17px;
+  width: 11px; height: 11px; border-radius: 50%;
+  border: 2px solid rgba(176, 138, 74, 0.5);
+  background: var(--surface, #fff8ec);
+  transform: none;
+}
+.cat-mascot.cat-site .cat-meow::before {
+  /* 想象泡泡：飘向小猫的小圆点 */
+  content: ''; position: absolute;
+  left: auto; right: 6px; bottom: -31px;
+  width: 7px; height: 7px; border-radius: 50%;
+  border: 2px solid rgba(176, 138, 74, 0.4);
+  background: var(--surface, #fff8ec);
+}
+/* 宽屏（时令竖签可见时）：小猫坐到「冬进补，春打虎」签的下面（下移留出间隙），泡泡从右侧升起避开签框 */
+@media (min-width: 1560px) {
+  .side-season { top: 46%; }
+  .cat-mascot.cat-site {
+    left: 260px; right: auto; bottom: auto;
+    top: calc(46% + 290px);
+  }
+  .cat-mascot.cat-site .cat-meow {
+    left: calc(100% + 2px); right: auto;
+  }
+  .cat-mascot.cat-site .cat-meow::after {
+    left: 16px; right: auto;
+  }
+  .cat-mascot.cat-site .cat-meow::before {
+    left: 5px; right: auto;
+  }
 }
 @media (max-width: 760px) {
-  .cat-mascot.cat-site { left: 14px; bottom: 14px; width: 64px; }
-  .cat-mascot.cat-site svg { width: 64px; height: 60px; }
+  .cat-mascot.cat-site { right: 14px; bottom: 40px; width: 72px; }
+  .cat-mascot.cat-site svg { width: 72px; height: 66px; }
   .cat-mascot.cat-site .cat-meow { max-width: 260px; font-size: 14.5px; }
   .fab-pick { right: 16px; bottom: 120px; padding: 10px 15px; font-size: 13px; }
   .fab-bubble { right: 16px; bottom: 178px; width: 210px; }
@@ -1153,17 +1198,13 @@ html[data-theme="dark"] .weekly-report { background: rgba(255, 250, 238, 0.04); 
 html[data-theme="dark"] .dash-cell { background: rgba(255, 250, 238, 0.04); }
 html[data-theme="dark"] .dash-bar { background: rgba(255, 250, 238, 0.08); }
 
-/* ===== 登录页小猫：题签文字右侧、加大（2026-12-31） ===== */
-.cat-mascot.cat-login {
-  position: absolute; right: 42px; bottom: 118px; z-index: 6;
-  width: 150px;
-}
-.cat-mascot.cat-login svg { width: 150px; height: 138px; }
-.cat-mascot.cat-login .cat-meow { font-size: 14px; top: -34px; }
-@media (max-width: 960px) {
-  .cat-mascot.cat-login { position: fixed; right: 16px; bottom: 18px; width: 100px; z-index: 50; }
-  .cat-mascot.cat-login svg { width: 100px; height: 92px; }
-}
-
 /* ===== 游客模式（2026-12-31） ===== */
 .guest-btn { width: 100%; margin-top: 12px; font-family: var(--font-display); letter-spacing: 0.06em; }
+.guest-hint {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 16px; padding: 12px 16px;
+  background: rgba(178, 58, 43, 0.06); border: 1px dashed rgba(178, 58, 43, 0.35);
+  border-radius: 12px; color: #8f5a3c; font-size: 14px; line-height: 1.7;
+}
+.guest-hint svg { flex: 0 0 auto; color: #b23a2b; }
+.guest-hint strong { color: #b23a2b; }

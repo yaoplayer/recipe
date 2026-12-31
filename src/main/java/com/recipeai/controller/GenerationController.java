@@ -25,7 +25,8 @@ public class GenerationController {
 
     @PostMapping
     public ApiResponse<GenerationOutcome> generate(@Valid @RequestBody GenerationRequest request) {
-        return ApiResponse.ok(generationService.generate(UserContext.currentUser().getId(), request));
+        // 游客（userId 为 null）走预览模式：调用大模型但结果不落库。
+        return ApiResponse.ok(generationService.generate(UserContext.currentUserIdOrNull(), request));
     }
 
     @GetMapping

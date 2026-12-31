@@ -194,13 +194,13 @@ function resetOutcome() {
 onMounted(async () => {
   setTitle('写菜谱');
   const user = store.user;
-  if (draftOwner !== user.id) {
+  if (user && draftOwner !== user.id) {
     Object.assign(draft, defaultDraft());
     draftOwner = user.id;
     prefLoaded = false;
   }
   prefNotice.value = '';
-  if (!prefLoaded) {
+  if (!prefLoaded && user) {
     prefLoaded = true;
     try {
       const saved = await api.getPreferences();
@@ -248,9 +248,14 @@ onMounted(async () => {
         <p class="page-sub">把想法、食材和忌口告诉拾味，它会认真写成一份可以照着做的菜谱。</p>
       </div>
       <div class="page-actions">
-        <a class="btn btn-ghost" href="#/history"><Icon name="history" :size="16" /> 生成记录</a>
+        <a v-if="store.user" class="btn btn-ghost" href="#/history"><Icon name="history" :size="16" /> 生成记录</a>
       </div>
     </header>
+
+    <div v-if="!store.user" class="panel guest-hint">
+      <Icon name="users" :size="16" />
+      <span><strong>游客体验</strong> · 现在就能让拾味写菜谱：生成的菜谱会直接展示在这里（预览，不消耗保存位）。注册登录后，菜谱会自动收进菜谱本并留下生成记录。</span>
+    </div>
 
     <div class="gen-grid">
       <section class="panel gen-form-panel">
@@ -449,7 +454,8 @@ onMounted(async () => {
             </div>
           </div>
           <div class="result-actions">
-            <a class="btn btn-primary" :href="`#/recipes/${outcome.recipe.id}`">查看完整菜谱 <Icon name="arrowRight" :size="16" /></a>
+            <a v-if="outcome.recipe.id" class="btn btn-primary" :href="`#/recipes/${outcome.recipe.id}`">查看完整菜谱 <Icon name="arrowRight" :size="16" /></a>
+            <a v-else class="btn btn-primary" href="#/recipes">菜谱库等您来逛 <Icon name="arrowRight" :size="16" /></a>
             <button type="button" class="btn btn-ghost" @click="resetOutcome"><Icon name="refresh" :size="15" /> 再写一道</button>
           </div>
         </div>
@@ -466,7 +472,7 @@ onMounted(async () => {
           <span class="eyebrow">这次没写成</span>
           <h2>这次没能写出一份合格的菜谱</h2>
           <p>{{ outcome.errorMessage || '生成结果未通过校验。' }}</p>
-          <p class="muted">系统共尝试 {{ outcome.attempts }} 次，失败记录已保存。可以适当放宽时长或热量限制、减少忌口条目，或者把想法写得更具体一些，然后再次尝试。</p>
+          <p class="muted">系统共尝试 {{ outcome.attempts }} 次。可以适当放宽时长或热量限制、减少忌口条目，或者把想法写得更具体一些，然后再次尝试。</p>
         </div>
         <a class="btn btn-ghost" href="#/history">查看生成记录</a>
       </section>

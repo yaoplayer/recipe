@@ -16,6 +16,7 @@ const meowText = ref('');
 let meowTimer = 0;
 let blinkTimer = 0;
 let exciteTimer = 0;
+let idleTalkTimer = 0;
 let audioCtx = null;
 
 function onMove(e) {
@@ -89,18 +90,71 @@ function meow() {
     }
   } catch (e) { /* 静默 */ }
 }
+const wordQueue = [];
+let showing = false;
+let lastMeowAt = 0;
+
+/** 抽一句话，避免与队列尾或当前正在显示的句子重复。 */
+function pickWord(pool) {
+  if (!pool || !pool.length) return null;
+  const last = wordQueue.length ? wordQueue[wordQueue.length - 1] : meowText.value;
+  for (let i = 0; i < 6; i++) {
+    const w = pool[Math.floor(Math.random() * pool.length)];
+    if (w !== last) return w;
+  }
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
 function onCatClick() {
-  if (cooling.value) return;
-  cooling.value = true;
-  setTimeout(() => { cooling.value = false; }, 1500);
-  excited.value = true;
-  meow();
+  // 每次点击都排进队列，气泡会一条条缓缓冒出（队列上限 6 条防刷屏）
   const pool = (props.words && props.words.length) ? props.words : ['喵~', '喵呜！', '喵？', '喵喵~'];
-  meowText.value = pool[Math.floor(Math.random() * pool.length)];
+  if (wordQueue.length < 6) {
+    const w = pickWord(pool);
+    if (w) wordQueue.push(w);
+  }
+  // 喵叫与兴奋动画做轻节流：300ms 内只触发一次，避免音效重叠
+  const now = Date.now();
+  if (now - lastMeowAt > 300) {
+    lastMeowAt = now;
+    excited.value = true;
+    meow();
+    clearTimeout(exciteTimer);
+    exciteTimer = setTimeout(() => { excited.value = false; }, 900);
+  }
+  pumpQueue();
+}
+
+/** 逐条显示队列里的话：当前一条冒出→停留→散去后，再冒下一条。 */
+function pumpQueue() {
+  if (showing) return;
+  const next = wordQueue.shift();
+  if (!next) return;
+  showing = true;
+  const dur = (props.words && props.words.length) ? 4300 : 1100;
+  meowText.value = next;
   clearTimeout(meowTimer);
-  meowTimer = setTimeout(() => { meowText.value = ''; }, (props.words && props.words.length) ? 3000 : 1100);
-  clearTimeout(exciteTimer);
-  exciteTimer = setTimeout(() => { excited.value = false; }, 900);
+  meowTimer = setTimeout(() => {
+    meowText.value = '';
+    // 等淡出动画走完再放下一条，视觉上"一个个冒出来"
+    setTimeout(() => {
+      showing = false;
+      pumpQueue();
+    }, 150);
+  }, dur);
+}
+
+/** 没人撸猫时，小猫也会自己冒一句冷知识（右上角泡泡，缓缓冒出并停留 3 秒）。 */
+function scheduleIdleTalk() {
+  idleTalkTimer = setTimeout(() => {
+    if (!showing && !meowText.value && props.words && props.words.length) {
+      if (wordQueue.length < 2) {
+        const w = pickWord(props.words);
+        if (w) wordQueue.push(w);
+      }
+      pumpQueue();
+    }
+    scheduleIdleTalk();
+  }, 12000 + Math.random() * 6000);
 }
 
 function scheduleBlink() {
@@ -113,13 +167,11 @@ function scheduleBlink() {
 
 const eyesShut = computed(() => covering.value || excited.value);
 const covering = ref(props.covering);
-const cooling = ref(false);
 const rootClass = computed(() => ({
   excited: excited.value,
   blink: blink.value,
   covering: covering.value,
   small: props.small,
-  cooling: cooling.value,
 }));
 function onDocFocusIn(e) {
   const t = e.target;
@@ -139,6 +191,7 @@ onMounted(() => {
     covering.value = Boolean(el && el.matches && el.matches('input[type="password"]'));
   }, 350);
   scheduleBlink();
+  scheduleIdleTalk();
   loadMeow();
 });
 onBeforeUnmount(() => {
@@ -149,6 +202,7 @@ onBeforeUnmount(() => {
   clearTimeout(blinkTimer);
   clearTimeout(meowTimer);
   clearTimeout(exciteTimer);
+  clearTimeout(idleTalkTimer);
 });
 </script>
 

@@ -117,6 +117,12 @@ public class GenerationService {
                 continue;
             }
 
+            // 游客模式：生成结果仅作预览展示，不写菜谱库、不记生成历史。
+            if (userId == null) {
+                RecipeDetail preview = recipeService.previewFromGenerated(normalized);
+                return new GenerationOutcome(null, "SUCCESS", null, preview, null,
+                        llmClient.provider(), currentModel, attempts, latencyMs, promptTokens, completionTokens);
+            }
             RecipeDetail recipe = recipeService.createGenerated(userId, normalized, currentModel);
             GenerationRecord record = newRecord(userId, request, template, "SUCCESS", recipe.id(),
                     currentModel, attempts, latencyMs, promptTokens, completionTokens, null, raw);
@@ -126,6 +132,10 @@ public class GenerationService {
                     llmClient.provider(), currentModel, attempts, latencyMs, promptTokens, completionTokens);
         }
 
+        if (userId == null) {
+            return new GenerationOutcome(null, "FAILED", null, null, lastError,
+                    llmClient.provider(), currentModel, attempts, latencyMs, promptTokens, completionTokens);
+        }
         GenerationRecord record = newRecord(userId, request, template, "FAILED", null,
                 currentModel, attempts, latencyMs, promptTokens, completionTokens, lastError, raw);
         generationRecordMapper.insert(record);

@@ -176,6 +176,41 @@ public class RecipeService {
         return createRecipe(userId, fromGenerated(generated), "AI", aiModel);
     }
 
+    /**
+     * 游客预览：把 AI 生成的结构化菜谱转为仅用于展示的 RecipeDetail，不写入数据库。
+     * id / 归属字段均为空，前端据此隐藏"保存进菜谱本"等入口。
+     */
+    public RecipeDetail previewFromGenerated(GeneratedRecipe generated) {
+        RecipeRequest request = fromGenerated(generated);
+        List<IngredientView> ingredients = new ArrayList<>();
+        for (IngredientInput item : request.ingredients()) {
+            ingredients.add(new IngredientView(null, item.name(), item.amount(), item.unit(), item.note()));
+        }
+        List<StepView> steps = new ArrayList<>();
+        int stepNo = 1;
+        for (StepInput item : request.steps()) {
+            steps.add(new StepView(null, stepNo++, item.action(), item.durationMinutes()));
+        }
+        int prep = RecipeUtils.nvl(request.prepMinutes(), 0);
+        int cook = RecipeUtils.nvl(request.cookMinutes(), 0);
+        List<String> allergenTexts = new ArrayList<>();
+        for (IngredientView item : ingredients) {
+            allergenTexts.add(item.name());
+        }
+        for (StepView item : steps) {
+            allergenTexts.add(item.action());
+        }
+        List<com.recipeai.dto.recipe.AllergenView> allergens = AllergenScanner.scan(allergenTexts);
+        return new RecipeDetail(null, request.title(), request.summary(), request.cuisine(),
+                request.difficulty(), prep, cook, prep + cook,
+                RecipeUtils.nvl(request.servings(), 1), request.caloriesPerServing(),
+                request.proteinPerServing(), request.fatPerServing(), request.carbsPerServing(),
+                request.tags() == null ? List.of() : request.tags(),
+                request.tips() == null ? List.of() : request.tips(),
+                "AI", null, null, null, false, 0, 0, false,
+                ingredients, steps, null, null, null, 0, false, 0, allergens);
+    }
+
     @Transactional
     public RecipeDetail updateRecipe(Long id, Long userId, RecipeRequest request) {
         Recipe existing = requireRecipe(id);

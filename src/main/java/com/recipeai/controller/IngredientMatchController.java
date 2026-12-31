@@ -22,6 +22,7 @@ public class IngredientMatchController {
     @PostMapping("/by-ingredients")
     public ApiResponse<IngredientMatchResponse> byIngredients(
             @Valid @RequestBody IngredientMatchRequest request) {
-        return ApiResponse.ok(ingredientMatchService.match(UserContext.currentUser().getId(), request));
+        // 游客可体验本地食材匹配（只查菜谱，不涉及账号数据）。
+        return ApiResponse.ok(ingredientMatchService.match(UserContext.currentUserIdOrNull(), request));
     }
 }

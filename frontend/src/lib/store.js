@@ -11,10 +11,12 @@ export const store = reactive({
 
 /** 游客模式：免登录浏览菜谱库；写操作会引导回登录页。 */
 export function enterGuest() {
-  // 先把路由切到菜谱库，再进入游客态，避免 AppShell 短暂挂在受限页面上触发 401。
   store.authError = '';
-  history.replaceState(null, '', '#/recipes');
-  location.hash = '#/recipes';
+  // 直接赋值 hash 触发 hashchange 让路由真正切到菜谱库；
+  // 若已在 /recipes 则无需导航。60ms 后再置游客态，避免受限页瞬态触发 401。
+  if (location.hash !== '#/recipes') {
+    location.hash = '#/recipes';
+  }
   setTimeout(() => { store.guest = true; }, 60);
 }
 export function exitGuest() {

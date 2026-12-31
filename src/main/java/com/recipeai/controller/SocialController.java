@@ -40,7 +40,8 @@ public class SocialController {
 
     @GetMapping("/recipes/{id}/comments")
     public ApiResponse<List<CommentView>> comments(@PathVariable Long id) {
-        return ApiResponse.ok(socialService.listComments(id, UserContext.currentUser().getId()));
+        // 游客可浏览评论；viewerId 为 null 时仅不标记"我点过赞"。
+        return ApiResponse.ok(socialService.listComments(id, UserContext.currentUserIdOrNull()));
     }
 
     @PostMapping("/recipes/{id}/comments")
@@ -63,7 +64,7 @@ public class SocialController {
 
     @GetMapping("/users/{id}/profile")
     public ApiResponse<UserProfileView> profile(@PathVariable Long id) {
-        return ApiResponse.ok(socialService.profile(id, UserContext.currentUser().getId()));
+        return ApiResponse.ok(socialService.profile(id, UserContext.currentUserIdOrNull()));
     }
 
     @GetMapping("/community/feed")
@@ -71,7 +72,7 @@ public class SocialController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "12") int size,
             @RequestParam(defaultValue = "false") boolean following) {
-        return ApiResponse.ok(recipeService.communityFeed(UserContext.currentUser().getId(),
+        return ApiResponse.ok(recipeService.communityFeed(UserContext.currentUserIdOrNull(),
                 following, page, size));
     }
 }
