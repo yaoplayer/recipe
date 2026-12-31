@@ -33,6 +33,10 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
         String header = request.getHeader("Authorization");
+        // 游客模式：未登录时放行菜谱库的只读浏览（列表 / 详情 / 相似推荐）。
+        if ((header == null || !header.startsWith(BEARER_PREFIX)) && isVisitorReadAllowed(request)) {
+            return true;
+        }
         if (header == null || !header.startsWith(BEARER_PREFIX)) {
             return reject(response, 401, "请先登录后再操作");
         }
@@ -66,6 +70,17 @@ public class AuthInterceptor implements HandlerInterceptor {
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler,
                                 Exception ex) {
         UserContext.clear();
+    }
+
+    /** 游客可浏览的只读接口：菜谱列表、菜谱详情与相似推荐。 */
+    private boolean isVisitorReadAllowed(HttpServletRequest request) {
+        if (!"GET".equalsIgnoreCase(request.getMethod())) {
+            return false;
+        }
+        String uri = request.getRequestURI();
+        return uri.equals("/api/recipes") || uri.matches("/api/recipes/\\d+")
+                || uri.matches("/api/recipes/\\d+/similar")
+                || uri.matches("/api/recipes/\\d+/comments");
     }
 
     private boolean reject(HttpServletResponse response, int status, String message) throws IOException {

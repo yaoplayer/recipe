@@ -111,7 +111,11 @@ class ApiIntegrationTest {
 
     @Test
     void unauthenticatedRequestsReceiveJson401AndHealthIsPublic() throws Exception {
-        JsonNode unauthorized = perform(get("/api/recipes"), 401);
+        // 游客模式：未登录的菜谱库只读浏览返回 200（无个性化数据）；
+        // 仍然需要登录的接口（如个人收藏/生成）保持 401 JSON 响应。
+        JsonNode guestView = perform(get("/api/recipes"), 200);
+        assertThat(guestView.path("code").asInt()).isEqualTo(200);
+        JsonNode unauthorized = perform(get("/api/favorites"), 401);
         assertThat(unauthorized.path("code").asInt()).isEqualTo(401);
         assertThat(unauthorized.path("message").asText()).contains("登录");
 

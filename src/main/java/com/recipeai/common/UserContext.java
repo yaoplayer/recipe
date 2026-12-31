@@ -29,6 +29,17 @@ public final class UserContext {
         return session.user();
     }
 
+    /** 游客（未登录）访问只读接口时返回 null。 */
+    public static User currentUserOrNull() {
+        Session session = HOLDER.get();
+        return session == null ? null : session.user();
+    }
+
+    public static Long currentUserIdOrNull() {
+        User user = currentUserOrNull();
+        return user == null ? null : user.getId();
+    }
+
     public static boolean isAdmin() {
         Session session = HOLDER.get();
         return session != null && session.user() != null && "ADMIN".equals(session.user().getRole());

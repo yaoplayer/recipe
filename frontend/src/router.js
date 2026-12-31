@@ -14,6 +14,7 @@ import Eval from './views/Eval.vue';
 import Community from './views/Community.vue';
 import Profile from './views/Profile.vue';
 import NotFound from './views/NotFound.vue';
+import { store } from './lib/store.js';
 
 const routes = [
   { path: '/', redirect: '/dashboard' },
@@ -41,6 +42,21 @@ const router = createRouter({
   scrollBehavior() {
     return { top: 0 };
   },
+});
+
+/* 游客模式：未登录只能浏览菜谱库与菜谱详情，其余页面引导回登录。 */
+router.beforeEach((to) => {
+  if (store.user) return true;
+  const open = to.path === '/recipes'
+    || (/^\/recipes\/\d+$/.test(to.path))
+    || to.name === 'NotFound';
+  if (store.guest) {
+    if (open) return true;
+    // 游客访问受限功能：礼貌地送回菜谱库并提示登录
+    import('./lib/ui.js').then((m) => m.toast('该功能需要登录后使用，已回到菜谱库。', 'info'));
+    return { path: '/recipes' };
+  }
+  return true;
 });
 
 export default router;

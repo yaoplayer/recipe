@@ -3,10 +3,23 @@ import { api, setUnauthorizedHandler } from './api.js';
 
 export const store = reactive({
   user: null,
+  guest: false,
   health: null,
   ready: false,
   authError: '',
 });
+
+/** 游客模式：免登录浏览菜谱库；写操作会引导回登录页。 */
+export function enterGuest() {
+  // 先把路由切到菜谱库，再进入游客态，避免 AppShell 短暂挂在受限页面上触发 401。
+  store.authError = '';
+  history.replaceState(null, '', '#/recipes');
+  location.hash = '#/recipes';
+  setTimeout(() => { store.guest = true; }, 60);
+}
+export function exitGuest() {
+  store.guest = false;
+}
 
 function ensureHash() {
   if (!location.hash || location.hash === '#' || location.hash === '#/' || location.hash.startsWith('#/login')) {
@@ -36,12 +49,14 @@ export async function boot() {
 
 export async function login(payload) {
   const result = await api.login(payload);
+  exitGuest();
   await afterAuth(result);
   return result;
 }
 
 export async function register(payload) {
   const result = await api.register(payload);
+  exitGuest();
   await afterAuth(result);
   return result;
 }
@@ -70,6 +85,8 @@ export async function refreshHealth() {
 }
 
 function handleUnauthorized() {
+  // 游客态下受限接口的 401 属预期行为：路由守卫会把访客带回菜谱库，这里不踢出游客态。
+  if (store.guest) return;
   if (!store.user) return;
   api.clearToken();
   store.user = null;

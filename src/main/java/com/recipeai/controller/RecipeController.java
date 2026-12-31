@@ -47,14 +47,14 @@ public class RecipeController {
             @RequestParam(defaultValue = "false") boolean favoriteOnly,
             @RequestParam(defaultValue = "false") boolean mine,
             @RequestParam(defaultValue = "latest") String sort) {
-        Long userId = UserContext.currentUser().getId();
+        Long userId = UserContext.currentUserIdOrNull();
         return ApiResponse.ok(recipeService.list(userId, page, size, keyword, cuisine, difficulty, tag,
                 favoriteOnly, mine, sort));
     }
 
     @GetMapping("/{id}")
     public ApiResponse<RecipeDetail> detail(@PathVariable Long id) {
-        return ApiResponse.ok(recipeService.detail(id, UserContext.currentUser().getId()));
+        return ApiResponse.ok(recipeService.detail(id, UserContext.currentUserIdOrNull()));
     }
 
     @PostMapping
@@ -83,7 +83,7 @@ public class RecipeController {
     @GetMapping("/{id}/similar")
     public ApiResponse<List<SimilarRecipeView>> similar(@PathVariable Long id,
                                                        @RequestParam(defaultValue = "4") int limit) {
-        return ApiResponse.ok(recipeService.similar(id, UserContext.currentUser().getId(), limit));
+        return ApiResponse.ok(recipeService.similar(id, UserContext.currentUserIdOrNull(), limit));
     }
 
     @GetMapping("/{id}/export")

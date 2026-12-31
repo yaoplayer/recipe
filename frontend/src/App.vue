@@ -16,6 +16,6 @@ onMounted(() => {
     <strong>拾味</strong>
     <p>正在打开你的数字厨房…</p>
   </div>
-  <AuthView v-else-if="!store.user" />
+  <AuthView v-else-if="!store.user && !store.guest" />
   <AppShell v-else />
 </template>

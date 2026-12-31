@@ -89,6 +89,8 @@ async function genReport() {
 
 onMounted(() => {
   setTitle('工作台');
+  // 游客瞬态：守卫很快会带去菜谱库，这里不再发起需要登录的请求。
+  if (store.guest && !store.user) return;
   load();
   loadWeekly();
 });

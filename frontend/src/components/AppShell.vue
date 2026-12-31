@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import Icon from './Icon.vue';
 import PrefToggles from './PrefToggles.vue';
 import CatMascot from './CatMascot.vue';
-import { store, logout } from '../lib/store.js';
+import { store, logout, exitGuest } from '../lib/store.js';
 import { toast, artEmoji } from '../lib/ui.js';
 import { api } from '../lib/api.js';
 
@@ -28,8 +28,8 @@ const NAV_ITEMS = [
 const navItems = computed(() => NAV_ITEMS.filter((item) => !item.admin || store.user?.role === 'ADMIN'));
 const activeNav = computed(() => route.meta.nav || '');
 const initial = computed(() => {
-  const name = store.user?.nickname || store.user?.username || '客';
-  return Array.from(name)[0] || '客';
+  const name = store.user?.nickname || store.user?.username || '游';
+  return Array.from(name)[0] || '游';
 });
 const roleLabel = computed(() => (store.user?.role === 'ADMIN' ? '系统管理员' : '普通用户'));
 
@@ -50,18 +50,18 @@ function nextMotto() {
 
 /* 厨房冷知识（小猫常驻全站） */
 const COOK_FACTS = [
-  '番茄加热后番茄红素更易吸收。',
-  '蜂蜜是唯一不会变质的食物之一。',
-  '香蕉其实属于浆果，草莓反而不是。',
-  '辣椒的辣来自辣椒素，牛奶解辣比水有效。',
-  '米饭冷藏后抗性淀粉增加，升糖更慢。',
-  '煮鸡蛋冷水冲更容易剥壳。',
-  '切洋葱前把它冷藏 15 分钟能少流泪。',
-  '食盐腌肉会让蛋白质收紧，先腌后煎更嫩。',
-  '土豆发芽变绿含有龙葵碱，不要吃。',
-  '做汤的浮沫是蛋白质与血水，撇掉更清爽。',
-  '姜能中和鱼腥的胺类物质，所以做鱼常用。',
-  '炒糖色用冰糖比白糖更亮更红。',
+  '番茄熟吃更营养。',
+  '牛奶最解辣。',
+  '冷饭升糖更慢。',
+  '姜能去鱼腥。',
+  '发芽土豆别吃。',
+  '冰糖上色更亮。',
+  '煮蛋冰水好剥壳。',
+  '洋葱冷藏不辣眼。',
+  '腌肉先盐后煎更嫩。',
+  '撇浮沫汤更清。',
+  '蜂蜜不易变质。',
+  '香蕉是浆果。'
 ];
 /* 两端小配件：时令语、悬浮抽菜球、食材漂浮 */
 const SEASON_LINES = [
@@ -201,8 +201,9 @@ async function doLogout() {
           <PrefToggles compact />
           <div class="user-card">
             <span class="avatar small">{{ initial }}</span>
-            <div class="user-meta"><strong>{{ store.user.nickname }}</strong><span>{{ roleLabel }}</span></div>
-            <button type="button" class="icon-btn logout-btn" title="退出登录" aria-label="退出登录" @click="doLogout">
+            <div class="user-meta"><strong>{{ store.user ? store.user.nickname : '游客' }}</strong><span>{{ store.user ? roleLabel : '未登录 · 仅可浏览' }}</span></div>
+            <a v-if="!store.user" class="icon-btn logout-btn" title="去登录" aria-label="去登录" href="#/" @click="exitGuest"><Icon name="users" :size="17" /></a>
+            <button v-else type="button" class="icon-btn logout-btn" title="退出登录" aria-label="退出登录" @click="doLogout">
               <Icon name="logout" :size="18" />
             </button>
           </div>

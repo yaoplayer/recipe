@@ -1164,3 +1164,6 @@ html[data-theme="dark"] .dash-bar { background: rgba(255, 250, 238, 0.08); }
   .cat-mascot.cat-login { position: fixed; right: 16px; bottom: 18px; width: 100px; z-index: 50; }
   .cat-mascot.cat-login svg { width: 100px; height: 92px; }
 }
+
+/* ===== 游客模式（2026-12-31） ===== */
+.guest-btn { width: 100%; margin-top: 12px; font-family: var(--font-display); letter-spacing: 0.06em; }

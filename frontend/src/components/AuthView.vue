@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import Icon from './Icon.vue';
 import PrefToggles from './PrefToggles.vue';
 import CatMascot from './CatMascot.vue';
-import { store, login, register } from '../lib/store.js';
+import { store, login, register, enterGuest } from '../lib/store.js';
 import { toast } from '../lib/ui.js';
 
 const router = useRouter();
@@ -198,6 +198,9 @@ async function submit() {
           </button>
         </form>
 
+        <button type="button" class="btn btn-ghost guest-btn" @click="enterGuest">
+          <Icon name="leaf" :size="16" /> <span>先不登录，随便逛逛菜谱</span>
+        </button>
         <div class="demo-box">
           <div class="demo-title"><Icon name="info" :size="14" /> 演示账号，点击即可填入</div>
           <button v-for="demo in demos" :key="demo.username" type="button" class="demo-account" :disabled="busy"
