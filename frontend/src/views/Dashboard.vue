@@ -5,6 +5,13 @@ import RecipeCard from '../components/RecipeCard.vue';
 import { api } from '../lib/api.js';
 import { store } from '../lib/store.js';
 import { setTitle, greeting, todayText, formatDate, formatLatency, artEmoji, toast } from '../lib/ui.js';
+import { langRef, translateValue } from '../lib/i18n.js';
+
+const welcomeHeading = computed(() => {
+  const g = translateValue(greeting());
+  const name = translateValue(store.user?.nickname || '');
+  return g + (langRef.value === 'en' ? ', ' : '，') + name;
+});
 
 const QUICK_IDEAS = ['番茄牛腩', '减脂晚餐', '10 分钟快手菜', '早餐三明治'];
 
@@ -197,7 +204,7 @@ onBeforeUnmount(() => {
       <header class="page-head">
         <div>
           <span class="eyebrow">{{ todayText() }}</span>
-          <h1>{{ greeting() }}，{{ store.user.nickname }}</h1>
+          <h1>{{ welcomeHeading }}</h1>
           <p class="page-sub">今天想吃什么？把想法告诉拾味，很快就有一份可以照着做的菜谱。</p>
         </div>
         <div class="page-actions">

@@ -1348,3 +1348,8 @@ html[lang="en"] .sidebar-note-seal { align-self: flex-end; }
   .comment-form-foot { flex-direction: column; align-items: stretch; }
   .comment-form-foot .btn { width: 100%; }
 }
+
+/* ===== 英文模式：伪元素 content 无法被 DOM 词典扫描，需单独覆盖 ===== */
+html[lang="en"] .hero-banner::after { content: "Three meals\A Four seasons"; }
+html[lang="en"] .auth-card::after { content: "Shiwei"; }
+html[lang="en"] .card-art::after { content: "Shiwei"; }
