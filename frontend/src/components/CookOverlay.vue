@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import Icon from './Icon.vue';
-import { currentLang } from '../lib/i18n.js';
+import { currentLang, translateValue } from '../lib/i18n.js';
 import { toast } from '../lib/ui.js';
 
 const props = defineProps({
@@ -45,8 +45,9 @@ function quantityText(value) {
 }
 
 function ingredientText(amount, unit) {
-  if (amount === null || amount === undefined || amount === '') return unit || '适量';
-  return `${quantityText(Number(amount))} ${unit || ''}`.trim();
+  const u = unit ? translateValue(unit) : '';
+  if (amount === null || amount === undefined || amount === '') return u || '适量';
+  return `${quantityText(Number(amount))} ${u}`.trim();
 }
 
 function toggleIngredient(index) {

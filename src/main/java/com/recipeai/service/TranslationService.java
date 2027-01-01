@@ -3,7 +3,9 @@ package com.recipeai.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.recipeai.dto.recipe.IngredientView;
 import com.recipeai.dto.recipe.RecipeDetail;
+import com.recipeai.dto.recipe.StepView;
 import com.recipeai.llm.LlmClient;
 import com.recipeai.llm.LlmMessage;
 import com.recipeai.llm.LlmRequest;
@@ -65,6 +67,29 @@ public class TranslationService {
         for (RecipeDetail detail : recipeService.listAllDetails(null)) {
             collectPending(merged, pending, detail.title(), dir);
             collectPending(merged, pending, detail.summary(), dir);
+            // 详情页数据：标签、小贴士、食材（名称/单位/备注）、步骤做法。
+            // 反向（英→中）覆盖全部；正向（中→英）跳过示例菜谱（已有静态词典精翻，避免重复消耗 Token）。
+            if (!"zh".equals(dir) && "SEED".equals(detail.source())) {
+                continue;
+            }
+            if (detail.tags() != null) {
+                detail.tags().forEach(t -> collectPending(merged, pending, t, dir));
+            }
+            if (detail.tips() != null) {
+                detail.tips().forEach(t -> collectPending(merged, pending, t, dir));
+            }
+            if (detail.ingredients() != null) {
+                for (IngredientView ing : detail.ingredients()) {
+                    collectPending(merged, pending, ing.name(), dir);
+                    collectPending(merged, pending, ing.unit(), dir);
+                    collectPending(merged, pending, ing.note(), dir);
+                }
+            }
+            if (detail.steps() != null) {
+                for (StepView step : detail.steps()) {
+                    collectPending(merged, pending, step.action(), dir);
+                }
+            }
         }
         if (!pending.isEmpty()) {
             log.info("翻译服务[{}]：发现 {} 条未翻译内容，开始批量处理", dir, pending.size());
@@ -118,8 +143,9 @@ public class TranslationService {
                 return;
             }
         }
-        if (trimmed.length() > 240) {
-            return; // 超长文本（正文/步骤）不进词典
+        // 步骤/备注等整句较长（可达数百字符），放宽上限；超出仍不进词典（正文级长文本不逐句翻译）
+        if (trimmed.length() > ("zh".equals(dir) ? 700 : 420)) {
+            return;
         }
         if (merged.containsKey(trimmed) || pending.containsKey(trimmed)) {
             return;
@@ -139,8 +165,8 @@ public class TranslationService {
         }
         String input = objectMapper.writeValueAsString(Map.of("items", items));
         String sysPrompt = "zh".equals(dir)
-                ? "你是菜谱英译中翻译器。输入 JSON 的 items 数组，把每条 text 的英文菜谱标题或简介翻译成地道、简洁的中文，保持烹饪语境与原有的句末标点风格。只输出 JSON：{\"translations\":[{\"id\":\"原id\",\"t\":\"译文\"}]}，不要输出任何解释或代码块。"
-                : "你是菜谱中译英翻译器。输入 JSON 的 items 数组，把每条 text 的中文菜谱标题或简介翻译成地道、简洁的英文，保持烹饪语境与原有的句末标点风格。只输出 JSON：{\"translations\":[{\"id\":\"原id\",\"t\":\"译文\"}]}，不要输出任何解释或代码块。";
+                ? "你是菜谱英译中翻译器。输入 JSON 的 items 数组，每条 text 是英文菜谱的标题、简介、标签、食材名、食材单位、食材备注或步骤做法等片段之一，请把它翻译成地道、简洁的中文：标题保留菜名风格，食材名/单位用中文厨房常用说法（如 piece→个、clove→瓣、tbsp→汤匙），步骤用自然的连贯中文。只输出 JSON：{\"translations\":[{\"id\":\"原id\",\"t\":\"译文\"}]}，不要输出任何解释或代码块。"
+                : "你是菜谱中译英翻译器。输入 JSON 的 items 数组，每条 text 是中文菜谱的标题、简介、标签、食材名、食材单位、食材备注或步骤做法等片段之一，请把它翻译成地道、简洁的英文：标题保留菜名风格，食材名/单位用英文厨房常用说法，步骤用自然的英文祈使句。只输出 JSON：{\"translations\":[{\"id\":\"原id\",\"t\":\"译文\"}]}，不要输出任何解释或代码块。";
         List<LlmMessage> messages = List.of(
                 new LlmMessage("system", sysPrompt),
                 new LlmMessage("user", input));

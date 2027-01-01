@@ -5,7 +5,7 @@ import Icon from '../components/Icon.vue';
 import CookOverlay from '../components/CookOverlay.vue';
 import { api } from '../lib/api.js';
 import { store, requireLogin } from '../lib/store.js';
-import { currentLang } from '../lib/i18n.js';
+import { currentLang, langRef, translateValue } from '../lib/i18n.js';
 import { setTitle, toast, confirmDialog, downloadBlob, formatDate, artEmoji, toneOf, difficultyClass } from '../lib/ui.js';
 
 const route = useRoute();
@@ -58,14 +58,20 @@ function quantityText(value) {
   return String(rounded);
 }
 
+function unitText(unit) {
+  // 单位也走翻译：英文模式生成的菜谱（piece/clove…）在中文界面译回「个/瓣」
+  return unit ? translateValue(unit) : '';
+}
+
 function ingredientText(amount, unit) {
-  if (amount === null || amount === undefined || amount === '') return unit || '适量';
-  return `${quantityText(Number(amount))} ${unit || ''}`.trim();
+  const u = unitText(unit);
+  if (amount === null || amount === undefined || amount === '') return u || '适量';
+  return `${quantityText(Number(amount))} ${u}`.trim();
 }
 
 function scaledAmount(item) {
   const amount = item.amount;
-  if (amount === null || amount === undefined || amount === '') return item.unit || '适量';
+  if (amount === null || amount === undefined || amount === '') return unitText(item.unit) || '适量';
   return ingredientText(Number(amount) * (servings.value / baseServings.value), item.unit);
 }
 
@@ -100,7 +106,8 @@ const auditInfo = computed(() => {
 });
 
 function allergenName(item) {
-  return currentLang() === 'en' ? item.nameEn : item.name;
+  // 读响应式语言状态：切换语言时过敏原名称跟着切换（此前用非响应式 currentLang 会卡在旧语言）
+  return langRef.value === 'en' ? item.nameEn : item.name;
 }
 
 function adjustServings(delta) {

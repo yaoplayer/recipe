@@ -17,6 +17,8 @@ function readLang() {
 
 let lang = readLang();
 export const langRef = ref(lang);
+/* 动态词典版本号：反向词典（ZH）异步注入后自增，驱动依赖它的组件重新计算 */
+export const dictVersion = ref(0);
 
 export function currentLang() {
   return lang;
@@ -1400,10 +1402,18 @@ export function translateValue(value) {
   if (typeof value !== 'string' || !value.trim()) return value;
   // 读取响应式 langRef，使组件内 computed 调用能随语言切换即时重算
   const activeLang = langRef.value;
+  void dictVersion.value;
   if (activeLang !== 'en') {
-    // 中文界面：英文模式下生成的菜谱（英文标题/简介）查反向词典译回中文
-    const zhExact = ZH[value.trim()];
-    return zhExact || value;
+    // 中文界面：英文模式下生成的菜谱（英文标题/简介/食材/步骤/标签）查反向词典译回中文
+    const trimmed = value.trim();
+    const zhExact = ZH[trimmed];
+    if (zhExact) return value.replace(trimmed, zhExact);
+    // 「# 标签」形态：英文生成的标签（如 # spicy）译回中文
+    if (trimmed.startsWith('# ')) {
+      const inner = ZH[trimmed.slice(2).trim()];
+      if (inner) return value.replace(trimmed, `# ${inner}`);
+    }
+    return value;
   }
   const exact = EN[value.trim()];
   if (exact) return value.replace(value.trim(), exact);
@@ -1521,6 +1531,7 @@ export function ensureDynamicContent() {
       if (Object.keys(map).length) {
         Object.assign(EN, map);
         Object.assign(CONTENT_EN, map);
+        dictVersion.value += 1;
         apply();
       }
     })
@@ -1531,6 +1542,7 @@ export function ensureDynamicContent() {
       const map = (payload && payload.data) || {};
       if (Object.keys(map).length) {
         Object.assign(ZH, map);
+        dictVersion.value += 1;
         apply();
       }
     })
