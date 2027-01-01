@@ -22,6 +22,10 @@ export function currentLang() {
   return lang;
 }
 
+/* 反向词典：英文原文 → 中文译文（英文模式下生成的菜谱，切回中文界面时用）。
+   由 /api/i18n/content?lang=zh 动态注入。 */
+const ZH = {};
+
 const EN = {
   /* 品牌与导航 */
   '拾味': 'Shiwei',
@@ -1396,7 +1400,11 @@ export function translateValue(value) {
   if (typeof value !== 'string' || !value.trim()) return value;
   // 读取响应式 langRef，使组件内 computed 调用能随语言切换即时重算
   const activeLang = langRef.value;
-  if (activeLang !== 'en') return value;
+  if (activeLang !== 'en') {
+    // 中文界面：英文模式下生成的菜谱（英文标题/简介）查反向词典译回中文
+    const zhExact = ZH[value.trim()];
+    return zhExact || value;
+  }
   const exact = EN[value.trim()];
   if (exact) return value.replace(value.trim(), exact);
   const titleMatch = /^(.*?)\s·\s拾味$/.exec(value.trim());
@@ -1420,7 +1428,8 @@ function processText(node) {
     orig = cur;
     textOriginals.set(node, orig);
   }
-  const next = lang === 'en' ? translateValue(orig) : orig;
+  // en：查中→英词典；zh：查英→中反向词典（英文模式下生成的菜谱），查不到原样返回
+  const next = translateValue(orig);
   if (next !== cur) {
     textLastSet.set(node, next);
     node.nodeValue = next;
@@ -1501,23 +1510,38 @@ let dynamicPromise = null;
 export function ensureDynamicContent() {
   if (dynamicLoaded) return Promise.resolve();
   if (dynamicPromise) return dynamicPromise;
-  dynamicPromise = fetch('/api/i18n/content')
+  const apply = () => {
+    try { applyLanguage(document.documentElement); } catch (e) { /* ignore */ }
+  };
+  // 两路独立注入：谁先返回谁先生效，避免大响应拖慢另一路
+  const enTask = fetch('/api/i18n/content')
     .then((r) => r.json())
     .then((payload) => {
       const map = (payload && payload.data) || {};
-      const size = Object.keys(map).length;
-      if (size) {
+      if (Object.keys(map).length) {
         Object.assign(EN, map);
         Object.assign(CONTENT_EN, map);
-        dynamicLoaded = true;
-        if (lang === 'en') {
-          applyLanguage(document.documentElement);
-        }
+        apply();
       }
-      dynamicLoaded = true;
     })
-    .catch(() => { dynamicLoaded = true; })
-    .finally(() => { dynamicPromise = null; });
+    .catch(() => {});
+  const zhTask = fetch('/api/i18n/content?lang=zh')
+    .then((r) => r.json())
+    .then((payload) => {
+      const map = (payload && payload.data) || {};
+      if (Object.keys(map).length) {
+        Object.assign(ZH, map);
+        apply();
+      }
+    })
+    .catch(() => {});
+  dynamicPromise = Promise.all([enTask, zhTask])
+    .finally(() => {
+      dynamicLoaded = true;
+      dynamicPromise = null;
+      // 兜底：异步数据渲染晚于词典注入时，稍后再重扫一次
+      setTimeout(apply, 900);
+    });
   return dynamicPromise;
 }
 
@@ -1555,7 +1579,8 @@ export function initI18n() {
     }
     if (!scheduled && pendingRoots.size) {
       scheduled = true;
-      requestAnimationFrame(flush);
+      // 不用 requestAnimationFrame：后台标签/无头浏览器会暂停 rAF 导致翻译停滞
+      setTimeout(flush, 0);
     }
   });
   observer.observe(document.documentElement, {
