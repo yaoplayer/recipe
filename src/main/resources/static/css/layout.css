@@ -1359,3 +1359,16 @@ html[data-theme="dark"] .dash-bar { background: rgba(255, 250, 238, 0.08); }
 }
 .guest-hint svg { flex: 0 0 auto; color: #b23a2b; }
 .guest-hint strong { color: #b23a2b; }
+
+/* ===== 侧栏品牌副题单行排开（2027-01-01）：266px 侧栏内不再折行 ===== */
+.brand-copy { min-width: 0; }
+.brand-copy small {
+  white-space: nowrap;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+}
+html[lang="en"] .brand-copy small {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
