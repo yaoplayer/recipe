@@ -320,3 +320,46 @@ export function formatLatency(ms) {
   if (!ms && ms !== 0) return '—';
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
+
+/* ===== 连续下厨打卡（Duolingo 式 streak）：按本地日期记录下厨的天数 ===== */
+const COOK_DAYS_KEY = 'shiwu_cook_days';
+
+function cookDayKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** 记一次“今天下厨了”（生成成功 / 完成烹饪时调用）。 */
+export function markCookDay() {
+  try {
+    const raw = localStorage.getItem(COOK_DAYS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    const set = new Set(Array.isArray(list) ? list : []);
+    set.add(cookDayKey());
+    localStorage.setItem(COOK_DAYS_KEY, JSON.stringify([...set].sort().slice(-400)));
+  } catch (e) { /* ignore */ }
+}
+
+/** 返回 { streak, todayDone }：截至今天（或昨天为止）的连续下厨天数。 */
+export function cookStreak() {
+  try {
+    const raw = localStorage.getItem(COOK_DAYS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    const set = new Set(Array.isArray(list) ? list : []);
+    const today = new Date();
+    const todayKey = cookDayKey(today);
+    const todayDone = set.has(todayKey);
+    let cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    if (!todayDone) cursor.setDate(cursor.getDate() - 1); // 今天还没做，从昨天开始往前数
+    let streak = 0;
+    while (set.has(cookDayKey(cursor))) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return { streak, todayDone };
+  } catch (e) {
+    return { streak: 0, todayDone: false };
+  }
+}

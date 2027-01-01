@@ -3,6 +3,7 @@ import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import Icon from '../components/Icon.vue';
 import RecipeCard from '../components/RecipeCard.vue';
+import EmptyCat from '../components/EmptyCat.vue';
 import Pagination from '../components/Pagination.vue';
 import { api } from '../lib/api.js';
 import { setTitle } from '../lib/ui.js';
@@ -36,6 +37,28 @@ let searchTimer = null;
 
 const hasActiveFilter = computed(() => Boolean(state.keyword) || state.cuisine !== '不限'
   || state.difficulty !== '不限' || Boolean(state.tag) || state.mine);
+
+/* 已选筛选 chips（参考 Airbnb）：每枚标签可单独点掉，另有“清除全部” */
+const activeChips = computed(() => {
+  const chips = [];
+  const refetch = () => { state.page = 1; fetchList(); };
+  if (state.keyword) {
+    chips.push({ key: 'keyword', label: `关键词「${state.keyword}」`, clear: () => { state.keyword = ''; refetch(); } });
+  }
+  if (state.cuisine !== '不限') {
+    chips.push({ key: 'cuisine', label: `菜系：${state.cuisine}`, clear: () => { state.cuisine = '不限'; refetch(); } });
+  }
+  if (state.difficulty !== '不限') {
+    chips.push({ key: 'difficulty', label: `难度：${state.difficulty}`, clear: () => { state.difficulty = '不限'; refetch(); } });
+  }
+  if (state.tag) {
+    chips.push({ key: 'tag', label: `# ${state.tag}`, clear: () => { state.tag = ''; refetch(); } });
+  }
+  if (state.mine && !favorites.value) {
+    chips.push({ key: 'mine', label: '只看我的', clear: () => { state.mine = false; refetch(); } });
+  }
+  return chips;
+});
 
 const hint = computed(() => {
   const pieces = [];
@@ -183,7 +206,17 @@ watch(favorites, () => {
       <span v-if="loading">正在加载…</span>
       <span v-else-if="data"><strong>共 {{ data.total }} 道菜谱{{ favorites ? '（在你收藏中）' : '' }}</strong></span>
       <span v-else>加载失败</span>
-      <span class="muted">{{ hint }}</span>
+      <span v-if="!activeChips.length" class="muted">{{ hint }}</span>
+    </div>
+    <div v-if="activeChips.length" class="active-filter-row" aria-label="已选筛选条件">
+      <span class="active-filter-label"><Icon name="sliders" :size="14" /> 已选条件</span>
+      <button v-for="chip in activeChips" :key="chip.key" type="button" class="active-filter-chip"
+              title="移出筛选" @click="chip.clear()">
+        <span>{{ chip.label }}</span><Icon name="x" :size="12" />
+      </button>
+      <button type="button" class="text-link active-filter-clear" @click="resetFilters">
+        <Icon name="refresh" :size="14" /> 清除全部
+      </button>
     </div>
 
     <div v-if="loading">
@@ -213,7 +246,7 @@ watch(favorites, () => {
         <Pagination :page-data="data" @change="changePage" />
       </template>
       <div v-else class="empty-state">
-        <div class="empty-emoji" aria-hidden="true">{{ favorites && !hasActiveFilter ? '💛' : '🔎' }}</div>
+        <EmptyCat />
         <template v-if="favorites && !hasActiveFilter">
           <h3>还没有收藏的菜谱</h3>
           <p>在菜谱库中点亮爱心，喜欢的味道就会出现在这里。</p>

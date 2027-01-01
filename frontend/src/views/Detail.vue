@@ -34,6 +34,40 @@ const commentInput = ref('');
 const commentError = ref('');
 const commentBusy = ref(false);
 const cooking = ref(false);
+/* 备料勾选进度：已备 x / y（与烹饪模式备料清单一致的勾选体验） */
+const checkedIngredients = ref(new Set());
+function toggleIngredient(index) {
+  const next = new Set(checkedIngredients.value);
+  if (next.has(index)) next.delete(index); else next.add(index);
+  checkedIngredients.value = next;
+}
+const prepDone = computed(() => ingredients.value.length > 0 && checkedIngredients.value.size >= ingredients.value.length);
+
+/* 继续上次烹饪：读取本菜谱保存的烹饪进度（第几步），关闭烹饪模式后刷新按钮文案 */
+const cookTick = ref(0);
+const cookResumable = computed(() => {
+  void cookTick.value;
+  const id = detail.value?.id;
+  const total = detail.value?.steps?.length || 0;
+  if (!id || total === 0) return 0;
+  try {
+    const raw = localStorage.getItem(`shiwu_cook_${id}`);
+    if (!raw) return 0;
+    const saved = JSON.parse(raw);
+    if (!saved || !Number.isInteger(saved.idx) || saved.total !== total) return 0;
+    return saved.idx > 0 && saved.idx < total ? saved.idx : 0;
+  } catch (e) {
+    return 0;
+  }
+});
+const cookButtonLabel = computed(() => {
+  const idx = cookResumable.value;
+  return idx > 0 ? `继续烹饪 · 第 ${idx + 1} 步` : '开始烹饪';
+});
+function onCookClose() {
+  cooking.value = false;
+  cookTick.value += 1;
+}
 
 const baseServings = computed(() => detail.value?.servings || 1);
 const steps = computed(() => detail.value?.steps || []);
@@ -133,6 +167,8 @@ async function load(id) {
       api.getSimilarRecipes(id, 4).catch(() => []),
     ]);
     detail.value = d;
+    checkedIngredients.value = new Set();
+    cookTick.value += 1;
     origin.value = o;
     versions.value = v;
     similar.value = Array.isArray(s) ? s : [];
@@ -346,7 +382,7 @@ onMounted(() => load(Number(route.params.id)));
         <router-link class="back-link" to="/recipes"><Icon name="arrowLeft" :size="16" /> 返回菜谱库</router-link>
         <div class="detail-actions">
           <button v-if="steps.length" type="button" class="btn btn-primary" @click="cooking = true">
-            <Icon name="chefHat" :size="17" /> 开始烹饪
+            <Icon name="chefHat" :size="17" /> {{ cookButtonLabel }}
           </button>
           <button type="button" class="btn btn-soft-fav btn-soft-like" :class="{ 'is-fav': detail.liked }"
                   :aria-pressed="detail.liked" title="点赞或取消点赞" :disabled="likeBusy" @click="toggleLike">
@@ -424,16 +460,21 @@ onMounted(() => load(Number(route.params.id)));
           <section class="panel ingredients-panel">
             <div class="panel-head">
               <div><span class="eyebrow">备料清单</span><h2>食材清单</h2></div>
-              <div class="serving-scaler" title="换算当前展示的食材用量，不会修改已保存的菜谱">
-                <button type="button" aria-label="减少一人份" :disabled="servings <= 1" @click="adjustServings(-1)"><Icon name="minus" :size="14" /></button>
-                <span><strong>{{ servings }}</strong> 人份</span>
-                <button type="button" aria-label="增加一人份" :disabled="servings >= 20" @click="adjustServings(1)"><Icon name="plus" :size="14" /></button>
+              <div class="ingredient-tools">
+                <span v-if="ingredients.length" class="prep-progress" :class="{ done: prepDone }" aria-live="polite">
+                  <Icon name="check" :size="13" /> 已备 {{ checkedIngredients.size }} / {{ ingredients.length }}
+                </span>
+                <div class="serving-scaler" title="换算当前展示的食材用量，不会修改已保存的菜谱">
+                  <button type="button" aria-label="减少一人份" :disabled="servings <= 1" @click="adjustServings(-1)"><Icon name="minus" :size="14" /></button>
+                  <span><strong>{{ servings }}</strong> 人份</span>
+                  <button type="button" aria-label="增加一人份" :disabled="servings >= 20" @click="adjustServings(1)"><Icon name="plus" :size="14" /></button>
+                </div>
               </div>
             </div>
             <ul class="ingredient-list">
               <li v-for="(item, index) in ingredients" :key="index" class="ingredient-item">
                 <label class="ingredient-check">
-                  <input type="checkbox">
+                  <input type="checkbox" :checked="checkedIngredients.has(index)" @change="toggleIngredient(index)">
                   <span class="checkmark"><Icon name="check" :size="12" /></span>
                   <span class="ing-text">
                     <span class="ing-name">{{ item.name }}</span>
@@ -604,7 +645,7 @@ onMounted(() => load(Number(route.params.id)));
       </section>
 
       <Teleport to="body">
-        <CookOverlay v-if="cooking" :detail="detail" @close="cooking = false" />
+        <CookOverlay v-if="cooking" :detail="detail" @close="onCookClose" />
       </Teleport>
     </div>
   </div>

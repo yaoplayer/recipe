@@ -1075,6 +1075,17 @@ const EN = {
   '实时': 'Live',
   '加载中': 'Loading',
   '降级模式': 'Degraded',
+  '已选条件': 'Active filters',
+  '清除全部': 'Clear all',
+  '移出筛选': 'Remove filter',
+  '今日打卡': 'Check in today',
+  '今日已打卡': 'Checked in today',
+  '今日打卡成功，连续下厨又多一天！': 'Checked in! One more day of home cooking.',
+  '孩子爱吃的蒸菜': 'Kid-friendly steamed dish',
+  '屏幕常亮': 'Screen stays on',
+  '屏幕保持常亮，不会自动熄屏': 'Screen stays awake — it will not auto-lock',
+  '准备食材': 'Prep ingredients',
+  '已全部备好': 'All prepped',
   '换了一批推荐，慢慢挑～': 'Fresh picks loaded — enjoy!',
   '周报生成失败': 'Weekly report generation failed',
   '家常美味': 'Home-style goodness',
@@ -1169,6 +1180,11 @@ Object.assign(EN, CONTENT_EN);
 const CUISINE_DIFFICULTY = /^([\u4e00-\u9fff]+)\s*·\s*(简单|中等|进阶)$/;
 
 const RULES = [
+  [/^已备 (\d+) \/ (\d+)$/, (m) => `${m[1]}/${m[2]} prepped`],
+  [/^继续烹饪 · 第 (\d+) 步$/, (m) => `Resume cooking · Step ${m[1]}`],
+  [/^已回到上次的第 (\d+) 步$/, (m) => `Picked up where you left off · Step ${m[1]}`],
+  [/^已等待 (\d+) 秒$/, (m) => `Waiting ${m[1]}s`],
+  [/^连续下厨 (\d+) 天$/, (m) => `Cooking streak: ${m[1]} ${m[1] === '1' ? 'day' : 'days'}`],
 
   [/^对比选中（(\d+)\/3）$/, (m) => `Selected ${m[1]}/3`],
   [/^# (.+)$/, (m) => `# ${translateCore(m[1])}`],

@@ -1372,3 +1372,81 @@ html[lang="en"] .brand-copy small {
   font-size: 10.5px;
   letter-spacing: 0.04em;
 }
+
+/* ===== 体验优化四项（2027-01-01） ===== */
+
+/* 1. 写菜谱：生成阶段进度条（参考 ChatGPT / Perplexity） */
+.gen-progress { width: 100%; margin-top: 4px; }
+.gen-progress-track { height: 6px; border-radius: 999px; background: #f0e8da; overflow: hidden; }
+.gen-progress-bar {
+  display: block; width: 38%; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, #d98b3f, #b23a2b);
+  animation: genSlide 1.4s ease-in-out infinite;
+}
+@keyframes genSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(300%); } }
+.gen-progress-text { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 13px; color: #7a6a52; }
+.gen-progress-stage { font-weight: 600; color: #8f5a2f; }
+.gen-progress-eta { white-space: nowrap; color: #9a8d76; }
+
+/* 2. 食材勾选进度 + 烹饪常亮徽章 */
+.ingredient-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.prep-progress {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px;
+  background: #f3ede2; color: #7b6c54; font-size: 12.5px; font-weight: 600; white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.prep-progress.done { background: #e3f1e8; color: #2e6b4f; }
+.cook-wake {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 2px 8px;
+  border-radius: 999px; background: rgba(233, 196, 106, 0.18); color: #e9c46a;
+  font-size: 10.5px; font-weight: 600; white-space: nowrap;
+}
+
+/* 3. 连续下厨打卡（参考 Duolingo streak） */
+.streak-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.streak-badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px;
+  background: #f6efe2; color: #6d6250; font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.streak-badge.on { background: #fdeee3; color: #b4492f; }
+.streak-checkin, .streak-done { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.streak-checkin {
+  padding: 5px 12px; border-radius: 999px; border: 1px dashed #c9a97a; background: transparent;
+  color: #8f5a2f; cursor: pointer; transition: background 0.18s ease, border-color 0.18s ease;
+}
+.streak-checkin:hover { background: #f7efe1; border-color: #b8924f; }
+.streak-done { color: #3f7f60; }
+
+/* 3b. 空状态小猫插画 */
+.empty-cat { display: flex; justify-content: center; margin-bottom: 8px; }
+.empty-cat svg {
+  width: 108px; height: auto;
+  filter: drop-shadow(0 8px 12px rgba(80, 55, 20, 0.16));
+  animation: emptyFloat 3.6s ease-in-out infinite;
+}
+@keyframes emptyFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* 4. 可删除筛选 chips（参考 Airbnb） */
+.active-filter-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -4px 4px 14px; }
+.active-filter-label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #7d7464; white-space: nowrap; }
+.active-filter-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
+  border: 1px solid #dcc9a8; border-radius: 999px; background: #fbf5e8;
+  color: #8f5a2f; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.active-filter-chip:hover { background: #f4e2c8; border-color: #c7a06a; color: #96431f; }
+.active-filter-chip .icon { opacity: 0.7; }
+.active-filter-clear { display: inline-flex; align-items: center; gap: 4px; margin-left: 2px; font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .empty-cat svg, .gen-progress-bar { animation: none; }
+}
+
+html[data-theme="dark"] .gen-progress-track { background: rgba(255, 246, 230, 0.14); }
+html[data-theme="dark"] .prep-progress { background: rgba(255, 246, 230, 0.1); color: #d9cdb8; }
+html[data-theme="dark"] .prep-progress.done { background: rgba(77, 143, 108, 0.28); color: #a7d3b7; }
+html[data-theme="dark"] .streak-badge { background: rgba(255, 246, 230, 0.08); color: #e6d7bd; }
+html[data-theme="dark"] .streak-badge.on { background: rgba(190, 80, 50, 0.26); color: #f2b29b; }
+html[data-theme="dark"] .active-filter-chip { background: rgba(255, 246, 230, 0.07); border-color: rgba(210, 170, 110, 0.45); color: #efc389; }
+html[data-theme="dark"] .active-filter-chip:hover { background: rgba(210, 170, 110, 0.2); }

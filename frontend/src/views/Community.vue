@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import Icon from '../components/Icon.vue';
 import RecipeCard from '../components/RecipeCard.vue';
+import EmptyCat from '../components/EmptyCat.vue';
 import { api } from '../lib/api.js';
 import { setTitle } from '../lib/ui.js';
 
@@ -76,7 +77,7 @@ onMounted(() => {
         <div class="empty-actions"><button type="button" class="btn btn-primary" @click="load(true)">重新加载</button></div>
       </div>
       <div v-else-if="!total" class="empty-state community-empty panel">
-        <div class="empty-emoji" aria-hidden="true">{{ following ? '🍵' : '🍽️' }}</div>
+        <EmptyCat />
         <h3>{{ following ? '关注的人还没有发布菜谱' : '社区还没有菜谱' }}</h3>
         <p>{{ following ? '去菜谱库逛逛，点进作者主页关注几位喜欢的厨友吧。' : '写出第一道菜谱，和大家分享吧。' }}</p>
         <div class="empty-actions">

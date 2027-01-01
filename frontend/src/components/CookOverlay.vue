@@ -2,7 +2,7 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import Icon from './Icon.vue';
 import { currentLang, translateValue } from '../lib/i18n.js';
-import { toast } from '../lib/ui.js';
+import { toast, markCookDay } from '../lib/ui.js';
 
 const props = defineProps({
   detail: { type: Object, required: true },
@@ -11,7 +11,29 @@ const emit = defineEmits(['close']);
 
 const steps = computed(() => props.detail.steps || []);
 const items = computed(() => props.detail.ingredients || []);
-const idx = ref(0);
+const PROGRESS_KEY = `shiwu_cook_${props.detail.id}`;
+function readSavedProgress() {
+  try {
+    const raw = localStorage.getItem(PROGRESS_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    if (!saved || !Number.isInteger(saved.idx) || saved.total !== steps.value.length) return null;
+    if (saved.idx <= 0 || saved.idx >= steps.value.length) return null;
+    return saved;
+  } catch (e) {
+    return null;
+  }
+}
+const savedProgress = readSavedProgress();
+const idx = ref(savedProgress ? savedProgress.idx : 0);
+function saveProgress(stepIdx) {
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify({ idx: stepIdx, total: steps.value.length, at: Date.now() }));
+  } catch (e) { /* ignore */ }
+}
+function clearProgress() {
+  try { localStorage.removeItem(PROGRESS_KEY); } catch (e) { /* ignore */ }
+}
 const finished = ref(false);
 const running = ref(false);
 const checked = ref(new Set());
@@ -96,6 +118,8 @@ function go(delta) {
 function finish() {
   stopTimer();
   finished.value = true;
+  clearProgress();
+  markCookDay();
 }
 
 function close() {
@@ -131,16 +155,48 @@ function speakStep() {
   if (!step || !step.action) return;
   speak(`${L('第', 'Step')} ${idx.value + 1} ${L('步，', '')}${step.action}`);
 }
-watch(idx, () => { if (speechOn.value) setTimeout(speakStep, 350); });
+watch(idx, (value) => {
+  saveProgress(value);
+  if (speechOn.value) setTimeout(speakStep, 350);
+});
+
+/* ===== 屏幕常亮（Wake Lock API）：烹饪时防止手机/平板自动熄屏 ===== */
+const wakeLocked = ref(false);
+let wakeLock = null;
+async function requestWakeLock() {
+  try {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLocked.value = true;
+    wakeLock.addEventListener('release', () => { wakeLock = null; wakeLocked.value = false; });
+  } catch (e) {
+    wakeLocked.value = false;
+  }
+}
+function releaseWakeLock() {
+  try { if (wakeLock) wakeLock.release(); } catch (e) { /* ignore */ }
+  wakeLock = null;
+  wakeLocked.value = false;
+}
+function onVisibilityChange() {
+  if (document.visibilityState === 'visible' && !finished.value) requestWakeLock();
+}
 
 onMounted(() => {
   document.body.classList.add('cook-open');
   document.addEventListener('keydown', onKey);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  requestWakeLock();
+  if (savedProgress) {
+    setTimeout(() => toast(`已回到上次的第 ${idx.value + 1} 步`, 'info'), 260);
+  }
   if (speechOn.value) setTimeout(speakStep, 500);
 });
 
 onUnmounted(() => {
   stopTimer();
+  releaseWakeLock();
+  document.removeEventListener('visibilitychange', onVisibilityChange);
   if (window.speechSynthesis) window.speechSynthesis.cancel();
   document.body.classList.remove('cook-open');
   document.removeEventListener('keydown', onKey);
@@ -165,6 +221,9 @@ onUnmounted(() => {
         <div class="cook-progress">
           <span class="eyebrow">{{ L('烹饪模式', 'Cooking mode') }}</span>
           <strong>{{ idx + 1 }} / {{ steps.length }}</strong>
+          <span v-if="wakeLocked" class="cook-wake" :title="L('屏幕保持常亮，不会自动熄屏', 'Screen stays awake')">
+            <Icon name="sparkles" :size="12" /> {{ L('屏幕常亮', 'Screen on') }}
+          </span>
         </div>
         <div class="cook-progress-track"><i :style="{ width: `${pct}%` }"></i></div>
       </header>

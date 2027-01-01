@@ -4,7 +4,7 @@ import Icon from '../components/Icon.vue';
 import RecipeCard from '../components/RecipeCard.vue';
 import { api } from '../lib/api.js';
 import { store } from '../lib/store.js';
-import { setTitle, greeting, todayText, formatDate, formatLatency, artEmoji, toast } from '../lib/ui.js';
+import { setTitle, greeting, todayText, formatDate, formatLatency, artEmoji, toast, cookStreak, markCookDay } from '../lib/ui.js';
 import { langRef, translateValue } from '../lib/i18n.js';
 
 const welcomeHeading = computed(() => {
@@ -12,6 +12,18 @@ const welcomeHeading = computed(() => {
   const name = translateValue(store.user?.nickname || '');
   return g + (langRef.value === 'en' ? ', ' : '，') + name;
 });
+
+/* 连续下厨打卡：今天做过饭（生成/烹饪）就点亮 */
+const streakInfo = ref(cookStreak());
+function refreshStreak() {
+  streakInfo.value = cookStreak();
+}
+function checkinToday() {
+  if (streakInfo.value.todayDone) return;
+  markCookDay();
+  refreshStreak();
+  toast('今日打卡成功，连续下厨又多一天！', 'success');
+}
 
 const QUICK_IDEAS = ['番茄牛腩', '减脂晚餐', '10 分钟快手菜', '早餐三明治'];
 
@@ -176,6 +188,7 @@ function shuffleCarousel() {
 
 onMounted(() => {
   setTitle('工作台');
+  refreshStreak();
   // 游客瞬态：守卫很快会带去菜谱库，这里不再发起需要登录的请求。
   if (store.guest && !store.user) return;
   load();
@@ -206,6 +219,15 @@ onBeforeUnmount(() => {
           <span class="eyebrow">{{ todayText() }}</span>
           <h1>{{ welcomeHeading }}</h1>
           <p class="page-sub">今天想吃什么？把想法告诉拾味，很快就有一份可以照着做的菜谱。</p>
+          <div class="streak-row">
+            <span class="streak-badge" :class="{ on: streakInfo.todayDone }">
+              <Icon name="flame" :size="15" /> 连续下厨 {{ streakInfo.streak }} 天
+            </span>
+            <button v-if="!streakInfo.todayDone" type="button" class="streak-checkin" @click="checkinToday">
+              <Icon name="check" :size="13" /> 今日打卡
+            </button>
+            <span v-else class="streak-done"><Icon name="check" :size="13" /> 今日已打卡</span>
+          </div>
         </div>
         <div class="page-actions">
           <a class="btn btn-ghost" href="#/plans"><Icon name="calendar" :size="16" /> 一周餐单</a>

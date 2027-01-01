@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import Icon from '../components/Icon.vue';
 import Pagination from '../components/Pagination.vue';
 import { api } from '../lib/api.js';
+import EmptyCat from '../components/EmptyCat.vue';
 import { setTitle, formatDate, toast } from '../lib/ui.js';
 
 const PAGE_SIZE = 8;
@@ -100,7 +101,7 @@ onMounted(() => {
       <button type="button" class="btn btn-primary" @click="load"><Icon name="refresh" :size="15" /> 重新加载</button>
     </div>
     <div v-else-if="data && !data.total" class="empty-state">
-      <div class="empty-emoji" aria-hidden="true">📝</div>
+      <EmptyCat />
       <h3>还没有生成记录</h3>
       <p>完成第一次写菜谱后，这里会留下尝试次数、耗时和校验结果的完整记录。</p>
       <div class="empty-actions"><a class="btn btn-primary" href="#/generate"><Icon name="chefHat" :size="15" /> 去写第一道菜</a></div>

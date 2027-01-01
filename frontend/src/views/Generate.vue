@@ -5,9 +5,9 @@ import Icon from '../components/Icon.vue';
 import { api } from '../lib/api.js';
 import { currentLang } from '../lib/i18n.js';
 import { store } from '../lib/store.js';
-import { setTitle, toast, artEmoji, toneOf } from '../lib/ui.js';
+import { setTitle, toast, artEmoji, toneOf, markCookDay } from '../lib/ui.js';
 
-const QUICK_IDEAS = ['番茄炒蛋', '宫保鸡丁', '地三鲜', '泰式冬阴功汤', '减脂晚餐', '早餐三明治'];
+const QUICK_IDEAS = ['番茄炒蛋', '宫保鸡丁', '地三鲜', '泰式冬阴功汤', '减脂晚餐', '早餐三明治', '10 分钟快手菜', '孩子爱吃的蒸菜'];
 const CUISINES = ['不限', '家常菜', '川菜', '粤菜', '湘菜', '鲁菜', '苏菜', '浙菜', '闽菜', '徽菜', '东北菜', '西北菜', '云南菜', '日韩料理', '东南亚菜', '西餐', '轻食', '早餐', '其他'];
 const TASTES = ['不限', '清淡', '酸甜', '香辣', '咸鲜', '麻辣', '甜香'];
 const DIFFICULTIES = ['不限', '简单', '中等', '进阶'];
@@ -113,6 +113,37 @@ function resetPipeline() {
   stepStates.value = Array(5).fill('');
 }
 
+/* ===== 生成中的分阶段进度（参考 Perplexity / ChatGPT）：随等待时间依次推进 ===== */
+const elapsed = ref(0);
+let elapsedTimer = null;
+let stageTimers = [];
+const STAGE_DELAYS = [2400, 2400, 3400, 4200]; // 每一阶段停留时长（ms）
+const currentStage = computed(() => {
+  const i = stepStates.value.findIndex((s) => s === 'active');
+  return (PIPELINE[i < 0 ? 1 : i] || PIPELINE[0])[0];
+});
+function startProgress() {
+  stopProgress();
+  elapsed.value = 0;
+  elapsedTimer = setInterval(() => { elapsed.value += 1; }, 1000);
+  let acc = 0;
+  stageTimers = STAGE_DELAYS.map((d, i) => {
+    acc += d;
+    return setTimeout(() => {
+      if (!busy.value) return;
+      const next = Array(5).fill('');
+      for (let k = 0; k <= i; k++) next[k] = 'done';
+      next[i + 1] = 'active';
+      stepStates.value = next;
+    }, acc);
+  });
+}
+function stopProgress() {
+  if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null; }
+  stageTimers.forEach(clearTimeout);
+  stageTimers = [];
+}
+
 async function submit() {
   if (busy.value) return;
   error.value = '';
@@ -151,6 +182,7 @@ async function submit() {
   resetPipeline();
   setStep(1, 'done');
   setStep(2, 'active');
+  startProgress();
   try {
     const result = await api.generate(payload);
     if (result.status === 'SUCCESS') {
@@ -166,9 +198,12 @@ async function submit() {
         avoid: payload.avoid,
         extra: payload.extra,
       }).catch(() => {});
+      stopProgress();
       stepStates.value = Array(5).fill('done');
+      markCookDay();
       toast('菜谱已生成并保存到菜谱库', 'success');
     } else {
+      stopProgress();
       stepStates.value = ['done', 'done', 'failed', '', ''];
       toast('生成失败，原因已记录', 'error');
     }
@@ -176,10 +211,12 @@ async function submit() {
     setTimeout(() => resultEl.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
   } catch (e) {
     if (e.status === 401) return;
+    stopProgress();
     stepStates.value = ['done', 'done', 'failed', '', ''];
     error.value = e.message || '生成请求失败，请稍后重试';
     toast('生成请求没有成功发出', 'error');
   } finally {
+    stopProgress();
     busy.value = false;
   }
 }
@@ -387,6 +424,13 @@ onMounted(async () => {
               <template v-else><Icon name="sparkles" :size="18" /> <span>开始智能生成</span></template>
             </button>
             <span class="gen-disclaimer"><Icon name="info" :size="14" /> 营养数据为估算值，仅供参考；严重过敏请以实际配料为准。</span>
+          </div>
+          <div v-if="busy" class="gen-progress" role="status" aria-live="polite">
+            <div class="gen-progress-track"><span class="gen-progress-bar"></span></div>
+            <p class="gen-progress-text">
+              <span class="gen-progress-stage">{{ currentStage }}</span>
+              <span class="gen-progress-eta">已等待 {{ elapsed }} 秒</span>
+            </p>
           </div>
         </form>
       </section>
