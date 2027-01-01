@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.recipeai.dto.recipe.IngredientView;
 import com.recipeai.dto.recipe.RecipeDetail;
 import com.recipeai.dto.recipe.StepView;
+import com.recipeai.mapper.GenerationRecordMapper;
 import com.recipeai.llm.LlmClient;
 import com.recipeai.llm.LlmMessage;
 import com.recipeai.llm.LlmRequest;
@@ -39,6 +40,7 @@ public class TranslationService {
     private final LlmClient llmClient;
     private final ObjectMapper objectMapper;
     private final RecipeService recipeService;
+    private final GenerationRecordMapper generationRecordMapper;
     private final CacheService cacheService;
 
     /** 进程内兜底缓存：Redis 不可用时仍然有效。按方向分开存放。 */
@@ -90,6 +92,15 @@ public class TranslationService {
                     collectPending(merged, pending, step.action(), dir);
                 }
             }
+        }
+        // 生成记录里的“想法”（request_json.idea）也纳入词典：英文想法的记录在中文界面同样译回中文
+        try {
+            for (String requestJson : generationRecordMapper.selectRequestJsons()) {
+                String idea = objectMapper.readTree(requestJson).path("idea").asText("");
+                collectPending(merged, pending, idea, dir);
+            }
+        } catch (Exception e) {
+            log.warn("翻译服务[{}]：收集生成记录想法失败，忽略", dir, e);
         }
         if (!pending.isEmpty()) {
             log.info("翻译服务[{}]：发现 {} 条未翻译内容，开始批量处理", dir, pending.size());

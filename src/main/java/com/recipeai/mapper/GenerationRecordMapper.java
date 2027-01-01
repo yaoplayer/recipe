@@ -49,4 +49,8 @@ public interface GenerationRecordMapper {
 
     @Update("UPDATE generation_record SET recipe_id = NULL WHERE recipe_id = #{recipeId}")
     int clearRecipeReference(@Param("recipeId") Long recipeId);
+
+    /** 全部生成请求 JSON（用于把记录里的 idea 想法纳入动态翻译词典）。 */
+    @Select("SELECT request_json FROM generation_record WHERE request_json IS NOT NULL AND request_json <> ''")
+    List<String> selectRequestJsons();
 }
